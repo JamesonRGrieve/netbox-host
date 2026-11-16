@@ -170,6 +170,7 @@ class HostPackageAPITest(*_CRUD):
             {"virtual_machine": vm.pk, "name": "samba"},
             {"virtual_machine": vm.pk, "manager": "uv", "name": "jupyterlab", "version": "4.2.5"},
             {"virtual_machine": vm.pk, "name": "nginx", "state": "absent"},
+            {"virtual_machine": vm.pk, "name": "valkey-server", "group": "valkey"},
         ]
 
 

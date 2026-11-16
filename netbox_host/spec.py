@@ -56,7 +56,7 @@ SPECS: tuple[ModelSpec, ...] = (
     ModelSpec(
         models.HostPackage,
         "packages",
-        ("manager", "name", "version", "state"),
+        ("manager", "name", "version", "state", "group"),
         ("manager", "name"),
         ("name", "version"),
     ),

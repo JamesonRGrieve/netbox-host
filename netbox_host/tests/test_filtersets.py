@@ -6,7 +6,7 @@ from django.test import TestCase
 
 from netbox_host.choices import FileFormatChoices
 from netbox_host.filtersets import FILTERSETS
-from netbox_host.models import HostDirectory, HostFile, HostFileEntry, HostGroup, HostUser
+from netbox_host.models import HostDirectory, HostFile, HostFileEntry, HostGroup, HostPackage, HostUser
 
 from .utils import make_device, make_vm
 
@@ -27,6 +27,8 @@ class FilterSetTest(TestCase):
         user = HostUser.objects.create(virtual_machine=cls.vm, name="samba")
         user.groups.set([cls.group])
         HostUser.objects.create(virtual_machine=cls.vm, name="vr")
+        HostPackage.objects.create(virtual_machine=cls.vm, name="samba")
+        HostPackage.objects.create(virtual_machine=cls.vm, name="wsdd2", group="discovery")
 
     def _qs(self, model, params):
         return FILTERSETS[model](params, model.objects.all()).qs
@@ -38,6 +40,10 @@ class FilterSetTest(TestCase):
 
     def test_plain_field_filter(self):
         self.assertEqual(self._qs(HostDirectory, {"mode": ["0775"]}).count(), 1)
+
+    def test_package_group_filter(self):
+        self.assertEqual(self._qs(HostPackage, {"group": ["discovery"]}).count(), 1)
+        self.assertEqual(self._qs(HostPackage, {"group": [""]}).count(), 2)  # an empty value is no filter
 
     def test_search_matches_the_spec_fields(self):
         self.assertEqual(self._qs(HostDirectory, {"q": "roms"}).count(), 1)

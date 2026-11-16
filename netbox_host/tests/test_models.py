@@ -171,3 +171,12 @@ class HostPackageTest(TestCase):
         HostPackage.objects.create(virtual_machine=vm, manager=PackageManagerChoices.UV, name="git")
         with self.assertRaises(IntegrityError), transaction.atomic():
             HostPackage.objects.create(virtual_machine=vm, manager=PackageManagerChoices.APT, name="git")
+
+    def test_group_defaults_empty_and_does_not_widen_uniqueness(self):
+        vm = make_vm("prod-frappe")
+        p = HostPackage.objects.create(virtual_machine=vm, name="mariadb-server", group="mariadb")
+        self.assertEqual(HostPackage.objects.create(virtual_machine=vm, name="git").group, "")
+        self.assertEqual(p.group, "mariadb")
+        # A package is on a host once, whatever its group.
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            HostPackage.objects.create(virtual_machine=vm, name="mariadb-server", group="other")

@@ -263,6 +263,14 @@ class HostPackage(HostScopedModel):
     name = models.CharField(max_length=255)
     version = models.CharField(max_length=128, blank=True, help_text="Empty accepts any version.")
     state = models.CharField(max_length=8, choices=PackageStateChoices, default=PackageStateChoices.PRESENT)
+    group = models.CharField(
+        max_length=64,
+        blank=True,
+        help_text=(
+            "The install step this package belongs to on its host (e.g. the packages of a repository, "
+            "installed after it). Empty is the host's default step. Not a unix group."
+        ),
+    )
 
     class Meta:
         ordering = ("device", "virtual_machine", "manager", "name")
