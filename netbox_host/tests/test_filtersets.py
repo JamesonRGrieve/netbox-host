@@ -2,6 +2,7 @@
 """Filterset behaviour on real rows: host filters by id and by name, plugin FK filters, plain
 field filters and free-text search."""
 
+from django.http import QueryDict
 from django.test import TestCase
 
 from netbox_host.choices import FileFormatChoices, PackageManagerChoices
@@ -46,10 +47,11 @@ class FilterSetTest(TestCase):
         self.assertEqual(self._qs(HostPackage, {"group": [""]}).count(), 2)  # an empty value is no filter
 
     def test_package_manager_filter_takes_pkg(self):
+        # manager is a choice field: a single-value ChoiceFilter, fed as a request's query string.
         HostPackage.objects.create(device=self.device, manager=PackageManagerChoices.PKG, name="os-acme-client")
-        self.assertEqual(self._qs(HostPackage, {"manager": ["pkg"]}).count(), 1)
-        self.assertEqual(self._qs(HostPackage, {"manager": ["pkg"], "device": ["backup"]}).count(), 1)
-        self.assertEqual(self._qs(HostPackage, {"manager": ["apt"]}).count(), 2)
+        self.assertEqual(self._qs(HostPackage, QueryDict("manager=pkg")).count(), 1)
+        self.assertEqual(self._qs(HostPackage, QueryDict("manager=pkg&device=backup")).count(), 1)
+        self.assertEqual(self._qs(HostPackage, QueryDict("manager=apt")).count(), 2)
 
     def test_search_matches_the_spec_fields(self):
         self.assertEqual(self._qs(HostDirectory, {"q": "roms"}).count(), 1)
