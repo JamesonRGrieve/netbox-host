@@ -165,12 +165,14 @@ class HostPackageAPITest(*_CRUD):
     @classmethod
     def setUpTestData(cls):
         vm = make_vm("api-vm")
+        edge = make_device("api-edge")
         HostPackage.objects.bulk_create([HostPackage(virtual_machine=vm, name=n) for n in ("a", "b", "c")])
         cls.create_data = [
             {"virtual_machine": vm.pk, "name": "samba"},
             {"virtual_machine": vm.pk, "manager": "uv", "name": "jupyterlab", "version": "4.2.5"},
             {"virtual_machine": vm.pk, "name": "nginx", "state": "absent"},
             {"virtual_machine": vm.pk, "name": "valkey-server", "group": "valkey"},
+            {"device": edge.pk, "manager": "pkg", "name": "os-haproxy"},
         ]
 
 

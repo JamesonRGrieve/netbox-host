@@ -180,3 +180,14 @@ class HostPackageTest(TestCase):
         # A package is on a host once, whatever its group.
         with self.assertRaises(IntegrityError), transaction.atomic():
             HostPackage.objects.create(virtual_machine=vm, name="mariadb-server", group="other")
+
+    def test_freebsd_pkg_manager_on_a_device(self):
+        edge = make_device("edge-fw")
+        p = HostPackage(device=edge, manager=PackageManagerChoices.PKG, name="os-haproxy")
+        p.full_clean()
+        p.save()
+        self.assertEqual(HostPackage.objects.get(device=edge, name="os-haproxy").manager, "pkg")
+        # The same name under another manager is a different package on the host.
+        HostPackage.objects.create(device=edge, manager=PackageManagerChoices.APT, name="os-haproxy")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            HostPackage.objects.create(device=edge, manager=PackageManagerChoices.PKG, name="os-haproxy")

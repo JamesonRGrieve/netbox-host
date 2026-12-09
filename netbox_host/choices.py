@@ -25,12 +25,14 @@ class PackageManagerChoices(ChoiceSet):
     UV = "uv"
     PNPM = "pnpm"
     NPM = "npm"
+    PKG = "pkg"
 
     CHOICES = (
         (APT, "apt"),
         (UV, "uv"),
         (PNPM, "pnpm"),
         (NPM, "npm"),
+        (PKG, "pkg (FreeBSD)"),
     )
 
 

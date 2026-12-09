@@ -4,7 +4,7 @@ field filters and free-text search."""
 
 from django.test import TestCase
 
-from netbox_host.choices import FileFormatChoices
+from netbox_host.choices import FileFormatChoices, PackageManagerChoices
 from netbox_host.filtersets import FILTERSETS
 from netbox_host.models import HostDirectory, HostFile, HostFileEntry, HostGroup, HostPackage, HostUser
 
@@ -44,6 +44,12 @@ class FilterSetTest(TestCase):
     def test_package_group_filter(self):
         self.assertEqual(self._qs(HostPackage, {"group": ["discovery"]}).count(), 1)
         self.assertEqual(self._qs(HostPackage, {"group": [""]}).count(), 2)  # an empty value is no filter
+
+    def test_package_manager_filter_takes_pkg(self):
+        HostPackage.objects.create(device=self.device, manager=PackageManagerChoices.PKG, name="os-acme-client")
+        self.assertEqual(self._qs(HostPackage, {"manager": ["pkg"]}).count(), 1)
+        self.assertEqual(self._qs(HostPackage, {"manager": ["pkg"], "device": ["backup"]}).count(), 1)
+        self.assertEqual(self._qs(HostPackage, {"manager": ["apt"]}).count(), 2)
 
     def test_search_matches_the_spec_fields(self):
         self.assertEqual(self._qs(HostDirectory, {"q": "roms"}).count(), 1)
