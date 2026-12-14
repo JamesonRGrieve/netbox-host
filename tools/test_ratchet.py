@@ -215,7 +215,7 @@ def test_scan_text_css_skips_multiline_custom_properties_but_not_their_uses() ->
     assert counts["css_raw_colours"] == 1
 
 
-MODELS = '''
+MODELS = """
 from netbox.models import NetBoxModel
 class _Base(NetBoxModel):
     class Meta:
@@ -231,7 +231,7 @@ class Entry(NetBoxModel):
     pass
 class Helper:
     pass
-'''
+"""
 
 
 def test_concrete_models_follow_inheritance_and_skip_abstract_and_private() -> None:
