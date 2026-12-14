@@ -27,9 +27,28 @@ Repository = "https://github.com/JamesonRGrieve/netbox-host"
 include = ["netbox_host*"]
 
 [tool.setuptools.package-data]
-netbox_host = ["templates/netbox_host/*.html"]
+netbox_host = ["templates/netbox_host/*.html", "py.typed"]
 
 [tool.ruff]
 line-length = 120
 # Django-generated migrations keep the framework's own list literals.
 extend-exclude = ["netbox_host/migrations"]
+
+# Ratchets (Code Quality and Testing; Python §3, §12): tools/ratchet.py compares every metric with .ratchet-baseline.json.
+[tool.basedpyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.13"
+include = ["netbox_host", "tools"]
+exclude = ["netbox_host/migrations"]
+reportUnnecessaryTypeIgnoreComment = "error"
+
+[tool.coverage.run]
+branch = true
+source = ["netbox_host"]
+omit = ["*/migrations/*", "*/tests/*"]
+# Django's --parallel runner forks workers; coverage follows them and the gate combines their data.
+concurrency = ["multiprocessing"]
+parallel = true
+
+[tool.coverage.report]
+exclude_also = ["if TYPE_CHECKING:"]

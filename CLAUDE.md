@@ -26,13 +26,23 @@ and `clean()`. Per-host uniqueness is a pair of conditional unique constraints.
   form or serializer strip them.
 - Tests use the real database and API client, no mocks.
 
-## Gate
+## Gate and ratchets
 
-On an ephemeral NetBox at prod's release tag (see the SOP page *NetBox Plugins → Running a suite
-on an ephemeral NetBox*):
+Never run lint, type checks or tests on the desktop. The gate runs on a build runner under a Chief of
+Staff GO, on an ephemeral NetBox at prod's release (SOP *NetBox Plugins → Running a suite on an
+ephemeral NetBox*), in two tiers. The slow tier runs only once the fast tier is green at that SHA.
 
-```
-manage.py makemigrations netbox_host --check --dry-run
-manage.py test netbox_host --noinput --parallel 4
-uvx ruff format --check . && uvx ruff check .
-```
+- **Fast:** `tools/test_ratchet.py`, then `ruff format --check` (zero diff, hard), then the measured
+  metrics: `ruff check`, `basedpyright --strict` (app and tests counted apart), `--verifytypes`
+  (needs `netbox_host/py.typed`), `vulture --min-confidence 80`, and `tools/ratchet.py scan`
+  (suppressions, unlinked TODOs, `TODO(dry)`, models no test names, CSS). Then
+  `tools/ratchet.py check fast`.
+- **Slow:** `makemigrations netbox_host --check --dry-run`, the suite under coverage
+  (`[tool.coverage]` in `pyproject.toml`, branch, migrations and tests omitted), then
+  `tools/ratchet.py check slow` and `final`.
+
+`.ratchet-baseline.json` holds every metric. A metric may improve and never regress. The gate never
+writes the baseline: a seed or an improvement fails the run with the whole baseline printed between
+`RATCHET_BASELINE_BEGIN` and `RATCHET_BASELINE_END`, and that block is committed as the new baseline.
+`tools/ratchet.py` and `tools/test_ratchet.py` are the **reference copies** for every netbox-*
+plugin; the others carry them byte-identical (checked by md5), and a change lands here first.
