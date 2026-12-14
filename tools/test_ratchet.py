@@ -207,7 +207,10 @@ def test_scan_text_css_counts_only_outside_custom_properties() -> None:
 
 
 def test_scan_text_css_skips_multiline_custom_properties_but_not_their_uses() -> None:
-    css = ":root {\n  --accent: #fff;\n  --shade: rgba(0, 0, 0, 0.5);\n}\n.b { color: var(--accent); border-color: #000; }\n"
+    css = (
+        ":root {\n  --accent: #fff;\n  --shade: rgba(0, 0, 0, 0.5);\n}\n"
+        ".b { color: var(--accent); border-color: #000; }\n"
+    )
     counts = ratchet.scan_text("pkg/static/b.css", css)
     assert counts["css_raw_colours"] == 1
 
