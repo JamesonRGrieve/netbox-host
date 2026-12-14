@@ -206,6 +206,12 @@ def test_scan_text_css_counts_only_outside_custom_properties() -> None:
     assert counts["css_important"] == 1 and counts["css_raw_colours"] == 2
 
 
+def test_scan_text_css_skips_multiline_custom_properties_but_not_their_uses() -> None:
+    css = ":root {\n  --accent: #fff;\n  --shade: rgba(0, 0, 0, 0.5);\n}\n.b { color: var(--accent); border-color: #000; }\n"
+    counts = ratchet.scan_text("pkg/static/b.css", css)
+    assert counts["css_raw_colours"] == 1
+
+
 MODELS = '''
 from netbox.models import NetBoxModel
 class _Base(NetBoxModel):

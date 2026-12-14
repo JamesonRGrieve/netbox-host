@@ -344,7 +344,8 @@ TODO = re.compile(r"\b(?:TODO|FIXME|XXX)\b(?!\s*\()")
 DRY_TODO = re.compile(r"\bTODO\(dry\)")
 IMPORTANT = re.compile(r"!\s*important\b", re.IGNORECASE)
 COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(")
-CUSTOM_PROPERTY = re.compile(r"^\s*--[\w-]+\s*:")
+# A custom property declaration (`--accent: #f00`) is where a raw colour belongs; its value runs to `;` or `}`.
+CUSTOM_PROPERTY = re.compile(r"--[\w-]+\s*:[^;}]*")
 SOURCE_SUFFIXES = frozenset({".py", ".js", ".html", ".css", ".scss"})
 STYLE_SUFFIXES = frozenset({".css", ".scss"})
 SELF = "tools/ratchet.py"
@@ -363,9 +364,7 @@ def scan_text(path: str, text: str) -> dict[str, int]:
     counts["dry_todo"] = len(DRY_TODO.findall(text))
     if suffix in STYLE_SUFFIXES:
         counts["css_important"] = len(IMPORTANT.findall(text))
-        counts["css_raw_colours"] = sum(
-            len(COLOUR.findall(line)) for line in text.splitlines() if not CUSTOM_PROPERTY.match(line)
-        )
+        counts["css_raw_colours"] = len(COLOUR.findall(CUSTOM_PROPERTY.sub("", text)))
     return counts
 
 
