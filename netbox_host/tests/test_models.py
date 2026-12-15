@@ -83,6 +83,23 @@ class HostUserTest(TestCase):
         self.assertEqual(list(primary.primary_members.all()), [user])
         self.assertEqual(list(media.members.all()), [user])
 
+    def test_appliance_account_round_trips(self) -> None:
+        """N4: an appliance's group carries its privileges; its account is enabled and may have an API key."""
+        fw = make_device("acct-fw")
+        group = HostGroup.objects.create(
+            device=fw, name="readonly", privileges=["page-all", "user-config-readonly"], description="API read tier"
+        )
+        user = HostUser.objects.create(device=fw, name="readonly", primary_group=group, api_key=True)
+        self.assertEqual(HostGroup.objects.get(pk=group.pk).privileges, ["page-all", "user-config-readonly"])
+        stored = HostUser.objects.get(pk=user.pk)
+        self.assertEqual((stored.enabled, stored.api_key, stored.description), (True, True, ""))
+
+    def test_account_defaults(self) -> None:
+        user = HostUser.objects.create(virtual_machine=self.vm, name="plain")
+        group = HostGroup.objects.create(virtual_machine=self.vm, name="plain")
+        self.assertEqual((user.enabled, user.api_key), (True, False))
+        self.assertEqual(group.privileges, [])
+
     def test_primary_group_must_be_on_the_same_host(self):
         foreign = HostGroup.objects.create(virtual_machine=self.other_vm, name="samba")
         with self.assertRaises(ValidationError):

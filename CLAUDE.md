@@ -20,6 +20,14 @@ and `clean()`. Per-host uniqueness is a pair of conditional unique constraints.
   and URLs are all generated from it, so a new field goes into the model and `spec.py` only.
 - `migrations/` are generated with `makemigrations` against NetBox 4.6.1 and reviewed by hand.
 
+## Accounts (N4, card 593)
+
+Host owns accounts, OS and appliance alike. `HostGroup.privileges` holds an appliance's privilege ids for the group's
+members (OPNsense System → Access → Groups); `HostUser.enabled`, `api_key` and `description` cover an appliance's local
+account, whose group is its `primary_group`. They take over netbox-system-services' DeviceAccessGroup and
+DeviceLocalAccount. An API key's OpenBao path is a netbox-services SecretReference on the HostUser (N8), never a field
+here; no login password is ever set.
+
 ## Rules
 
 - No secret is ever a value. A file entry that needs one sets `openbao_path` and leaves `value`

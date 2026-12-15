@@ -50,6 +50,7 @@ class HostGroupAPITest(*_CRUD):
             {"virtual_machine": vm.pk, "name": "samba", "gid": 1000},
             {"virtual_machine": vm.pk, "name": "media", "system": True},
             {"device": make_device("api-dev").pk, "name": "samba"},
+            {"device": make_device("api-fw").pk, "name": "readonly", "privileges": ["page-all"], "description": "API"},
         ]
 
 
@@ -67,6 +68,7 @@ class HostUserAPITest(*_CRUD):
             {"virtual_machine": vm.pk, "name": "samba", "uid": 1000, "primary_group": group.pk, "groups": [group.pk]},
             {"virtual_machine": vm.pk, "name": "vr", "home": "/home/vr", "create_home": True},
             {"virtual_machine": vm.pk, "name": "deck", "system": True},
+            {"virtual_machine": vm.pk, "name": "api", "enabled": False, "api_key": True, "description": "API user"},
         ]
 
 

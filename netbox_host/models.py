@@ -5,7 +5,8 @@ A *host* is a ``dcim.Device`` (a hypervisor or appliance) or a ``virtualization.
 (an LXC container or KVM guest). Every model here carries both FKs and a check constraint that
 exactly one is set, so the pipeline reads "everything declared on host X" with one filter.
 
-* :class:`HostGroup` / :class:`HostUser` -- OS accounts.
+* :class:`HostGroup` / :class:`HostUser` -- OS and appliance accounts (N4: an appliance group's privileges, an
+  account's API key; the key's OpenBao path is a netbox-services SecretReference on the user).
 * :class:`HostDirectory` / :class:`HostSymlink` -- filesystem layout.
 * :class:`HostFile` + :class:`HostFileEntry` -- a managed file and its ordered entries.
 * :class:`HostSystemdUnit` -- a unit's desired state; its definition is a :class:`HostFile`.
@@ -15,6 +16,7 @@ exactly one is set, so the pipeline reads "everything declared on host X" with o
 Owners and groups are names, not FKs: many are created by packages (``www-data``), not declared.
 """
 
+from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
@@ -82,12 +84,12 @@ class HostScopedModel(NetBoxModel):
     def host(self):
         return self.device or self.virtual_machine
 
-    def clean(self):
+    def clean(self) -> None:
         super().clean()
         if bool(self.device_id) == bool(self.virtual_machine_id):
             raise ValidationError("Set exactly one of device or virtual machine.")
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         return reverse(f"plugins:netbox_host:{self._meta.model_name}", args=[self.pk])
 
 
@@ -95,13 +97,20 @@ class HostGroup(HostScopedModel):
     name = models.CharField(max_length=NAME_MAX)
     gid = models.PositiveIntegerField(null=True, blank=True, help_text="Empty lets the OS allocate one.")
     system = models.BooleanField(default=False, help_text="A system group (groupadd --system).")
+    privileges = ArrayField(
+        models.CharField(max_length=128),
+        blank=True,
+        default=list,
+        help_text="An appliance's privilege ids for the group's members (OPNsense: page-all, user-config-readonly).",
+    )
+    description = models.CharField(max_length=200, blank=True)
 
     class Meta:
         ordering = ("device", "virtual_machine", "name")
         verbose_name = "Host Group"
         constraints = host_constraints("hostgroup", "name")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.host}: {self.name}"
 
 
@@ -121,16 +130,23 @@ class HostUser(HostScopedModel):
     shell = models.CharField(max_length=PATH_MAX, blank=True, validators=[PATH_VALIDATOR])
     system = models.BooleanField(default=False, help_text="A system account (useradd --system).")
     create_home = models.BooleanField(default=False)
+    enabled = models.BooleanField(default=True, help_text="Off locks the account without removing it.")
+    api_key = models.BooleanField(
+        default=False,
+        help_text="The pipeline mints this account one API key and files it at the user's SecretReference "
+        "(netbox-services). The key is never stored in NetBox.",
+    )
+    description = models.CharField(max_length=200, blank=True)
 
     class Meta:
         ordering = ("device", "virtual_machine", "name")
         verbose_name = "Host User"
         constraints = host_constraints("hostuser", "name")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.host}: {self.name}"
 
-    def clean(self):
+    def clean(self) -> None:
         super().clean()
         if self.primary_group_id and (self.primary_group.device_id, self.primary_group.virtual_machine_id) != (
             self.device_id,
@@ -147,7 +163,7 @@ class _OwnedPath(HostScopedModel):
     class Meta:
         abstract = True
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.host}: {self.path}"
 
 
@@ -194,7 +210,7 @@ class HostFile(_OwnedPath):
         verbose_name = "Host File"
         constraints = host_constraints("hostfile", "path")
 
-    def clean(self):
+    def clean(self) -> None:
         super().clean()
         if self.format == FileFormatChoices.KEY_VALUE and not self.separator:
             raise ValidationError({"separator": "The key_value format needs a separator."})
@@ -223,13 +239,13 @@ class HostFileEntry(NetBoxModel):
             models.UniqueConstraint(fields=["file", "position"], name="netbox_host_hostfileentry_unique_position"),
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.file.path}#{self.position}"
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         return reverse("plugins:netbox_host:hostfileentry", args=[self.pk])
 
-    def clean(self):
+    def clean(self) -> None:
         super().clean()
         if self.value and self.openbao_path:
             raise ValidationError("A secret entry names its openbao_path and leaves value empty.")
@@ -254,10 +270,10 @@ class HostSystemdUnit(HostScopedModel):
         verbose_name = "Host systemd Unit"
         constraints = host_constraints("hostsystemdunit", "name")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.host}: {self.name}"
 
-    def clean(self):
+    def clean(self) -> None:
         super().clean()
         if self.file_id and self.file.format != FileFormatChoices.SYSTEMD:
             raise ValidationError({"file": "A unit's definition file uses the systemd format."})
@@ -282,7 +298,7 @@ class HostPackage(HostScopedModel):
         verbose_name = "Host Package"
         constraints = host_constraints("hostpackage", "manager", "name")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.host}: {self.manager}:{self.name}"
 
 

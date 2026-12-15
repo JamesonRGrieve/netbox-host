@@ -19,11 +19,25 @@ class ModelSpec:
 
 
 SPECS: tuple[ModelSpec, ...] = (
-    ModelSpec(models.HostGroup, "groups", ("name", "gid", "system"), ("name",), ("name",)),
+    ModelSpec(
+        models.HostGroup, "groups", ("name", "gid", "system", "privileges", "description"), ("name",), ("name",)
+    ),
     ModelSpec(
         models.HostUser,
         "users",
-        ("name", "uid", "primary_group", "groups", "home", "shell", "system", "create_home"),
+        (
+            "name",
+            "uid",
+            "primary_group",
+            "groups",
+            "home",
+            "shell",
+            "system",
+            "create_home",
+            "enabled",
+            "api_key",
+            "description",
+        ),
         ("name",),
         ("name", "home"),
     ),
