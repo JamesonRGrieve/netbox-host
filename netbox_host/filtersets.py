@@ -28,6 +28,11 @@ def _fk_filters(field: str, queryset, natural: str | None) -> dict[str, django_f
     return filters
 
 
+# django-filter derives no filter for these: a TextField is free text, an ArrayField (HostGroup.privileges) has no
+# exact-lookup filter type and makes the FilterSet class fail to build.
+_UNFILTERED = frozenset({"TextField", "ArrayField"})
+
+
 def _build(spec: ModelSpec) -> type[NetBoxModelFilterSet]:
     attrs: dict[str, object] = {}
     plain = []
@@ -37,7 +42,7 @@ def _build(spec: ModelSpec) -> type[NetBoxModelFilterSet]:
     for field in spec.fields:
         if field in PLUGIN_FKS:
             attrs.update(_fk_filters(field, PLUGIN_FKS[field].objects.all(), None))
-        elif spec.model._meta.get_field(field).get_internal_type() != "TextField":
+        elif spec.model._meta.get_field(field).get_internal_type() not in _UNFILTERED:
             plain.append(field)
 
     search_fields = spec.search

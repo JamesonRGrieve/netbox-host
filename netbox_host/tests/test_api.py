@@ -3,6 +3,7 @@
 
 from typing import ClassVar
 
+from netbox_services.orm import manager
 from utilities.testing import APIViewTestCases
 
 from netbox_host.choices import FileFormatChoices
@@ -45,7 +46,7 @@ class HostGroupAPITest(*_CRUD):
     @classmethod
     def setUpTestData(cls):
         vm = make_vm("api-vm")
-        HostGroup.objects.bulk_create([HostGroup(virtual_machine=vm, name=n) for n in ("a", "b", "c")])
+        manager(HostGroup).bulk_create([HostGroup(virtual_machine=vm, name=n) for n in ("a", "b", "c")])
         cls.create_data = [
             {"virtual_machine": vm.pk, "name": "samba", "gid": 1000},
             {"virtual_machine": vm.pk, "name": "media", "system": True},
@@ -62,8 +63,8 @@ class HostUserAPITest(*_CRUD):
     @classmethod
     def setUpTestData(cls):
         vm = make_vm("api-vm")
-        group = HostGroup.objects.create(virtual_machine=vm, name="media")
-        HostUser.objects.bulk_create([HostUser(virtual_machine=vm, name=n) for n in ("a", "b", "c")])
+        group = manager(HostGroup).create(virtual_machine=vm, name="media")
+        manager(HostUser).bulk_create([HostUser(virtual_machine=vm, name=n) for n in ("a", "b", "c")])
         cls.create_data = [
             {"virtual_machine": vm.pk, "name": "samba", "uid": 1000, "primary_group": group.pk, "groups": [group.pk]},
             {"virtual_machine": vm.pk, "name": "vr", "home": "/home/vr", "create_home": True},
@@ -80,7 +81,7 @@ class HostDirectoryAPITest(*_CRUD):
     @classmethod
     def setUpTestData(cls):
         vm = make_vm("api-vm")
-        HostDirectory.objects.bulk_create([HostDirectory(virtual_machine=vm, path=f"/srv/{n}") for n in "abc"])
+        manager(HostDirectory).bulk_create([HostDirectory(virtual_machine=vm, path=f"/srv/{n}") for n in "abc"])
         cls.create_data = [
             {"virtual_machine": vm.pk, "path": "/srv/samba", "owner": "samba", "group": "samba", "mode": "0775"},
             {"virtual_machine": vm.pk, "path": "/srv/samba/roms"},
@@ -96,7 +97,7 @@ class HostSymlinkAPITest(*_CRUD):
     @classmethod
     def setUpTestData(cls):
         vm = make_vm("api-vm")
-        HostSymlink.objects.bulk_create([HostSymlink(virtual_machine=vm, path=f"/l/{n}", target="t") for n in "abc"])
+        manager(HostSymlink).bulk_create([HostSymlink(virtual_machine=vm, path=f"/l/{n}", target="t") for n in "abc"])
         cls.create_data = [
             {"virtual_machine": vm.pk, "path": "/srv/.es-de/snes", "target": "../Nintendo SNES/Roms"},
             {"virtual_machine": vm.pk, "path": "/srv/.es-de/gba", "target": "../Nintendo Gameboy Advance/Roms"},
@@ -112,7 +113,7 @@ class HostFileAPITest(*_CRUD):
     @classmethod
     def setUpTestData(cls):
         vm = make_vm("api-vm")
-        HostFile.objects.bulk_create(
+        manager(HostFile).bulk_create(
             [HostFile(virtual_machine=vm, path=f"/etc/{n}.env", format=FileFormatChoices.ENV) for n in "abc"]
         )
         cls.create_data = [
@@ -130,8 +131,8 @@ class HostFileEntryAPITest(*_CRUD):
     @classmethod
     def setUpTestData(cls):
         vm = make_vm("api-vm")
-        f = HostFile.objects.create(virtual_machine=vm, path="/etc/samba/smb.conf", format=FileFormatChoices.INI)
-        HostFileEntry.objects.bulk_create([HostFileEntry(file=f, position=p, key="k", value="v") for p in (1, 2, 3)])
+        f = manager(HostFile).create(virtual_machine=vm, path="/etc/samba/smb.conf", format=FileFormatChoices.INI)
+        manager(HostFileEntry).bulk_create([HostFileEntry(file=f, position=p, key="k", value="v") for p in (1, 2, 3)])
         cls.create_data = [
             {"file": f.pk, "position": 10, "section": "global", "key": "workgroup", "value": "ZEPHYREX"},
             {"file": f.pk, "position": 11, "section": "roms", "key": "wide links", "value": "yes"},
@@ -147,12 +148,12 @@ class HostSystemdUnitAPITest(*_CRUD):
     @classmethod
     def setUpTestData(cls):
         vm = make_vm("api-vm")
-        unit_file = HostFile.objects.create(
+        unit_file = manager(HostFile).create(
             virtual_machine=vm,
             path="/etc/systemd/system/rsyncd.service",
             format=FileFormatChoices.SYSTEMD,
         )
-        HostSystemdUnit.objects.bulk_create([HostSystemdUnit(virtual_machine=vm, name=f"{n}.service") for n in "abc"])
+        manager(HostSystemdUnit).bulk_create([HostSystemdUnit(virtual_machine=vm, name=f"{n}.service") for n in "abc"])
         cls.create_data = [
             {"virtual_machine": vm.pk, "name": "rsyncd.service", "file": unit_file.pk},
             {"virtual_machine": vm.pk, "name": "smbd.service", "enabled": True, "started": True},
@@ -169,7 +170,7 @@ class HostPackageAPITest(*_CRUD):
     def setUpTestData(cls):
         vm = make_vm("api-vm")
         edge = make_device("api-edge")
-        HostPackage.objects.bulk_create([HostPackage(virtual_machine=vm, name=n) for n in ("a", "b", "c")])
+        manager(HostPackage).bulk_create([HostPackage(virtual_machine=vm, name=n) for n in ("a", "b", "c")])
         cls.create_data = [
             {"virtual_machine": vm.pk, "name": "samba"},
             {"virtual_machine": vm.pk, "manager": "uv", "name": "jupyterlab", "version": "4.2.5"},
@@ -187,7 +188,7 @@ class HostSourceCheckoutAPITest(*_CRUD):
     @classmethod
     def setUpTestData(cls) -> None:
         fw = make_device("api-src-fw")
-        HostSourceCheckout.objects.bulk_create(
+        manager(HostSourceCheckout).bulk_create(
             [HostSourceCheckout(device=fw, name=n, repository="example/plugin") for n in ("a", "b", "c")]
         )
         cls.create_data = [
@@ -218,5 +219,5 @@ class WhitespaceRoundTripTest(_PluginAPI, APIViewTestCases.CreateObjectViewTestC
 
     def test_whitespace_is_stored_verbatim(self):
         self.test_create_object()
-        stored = HostFile.objects.get(path="/etc/a.conf")
+        stored = manager(HostFile).get(path="/etc/a.conf")
         self.assertEqual((stored.indent, stored.separator), ("   ", " = "))
