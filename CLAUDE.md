@@ -15,7 +15,9 @@ and `clean()`. Per-host uniqueness is a pair of conditional unique constraints.
 
 ## Layout
 
-- `models.py` holds the models and `host_constraints()`.
+- `models.py` holds the models. Their base, `HostScopedModel`, and `host_constraints()` are netbox-services'
+  (`netbox_services.hostscope`, N3), so netbox-services is a required plugin; constraint names keep the
+  `netbox_host_` prefix.
 - `spec.py` declares each model's fields once. The serializers, filtersets, forms, tables, views
   and URLs are all generated from it, so a new field goes into the model and `spec.py` only.
 - `migrations/` are generated with `makemigrations` against NetBox 4.6.1 and reviewed by hand.

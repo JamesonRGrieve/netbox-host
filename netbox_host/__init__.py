@@ -28,6 +28,7 @@ class NetBoxHostConfig(PluginConfig):
     # Tracks the in-house plugin fleet / prod NetBox; bump in lockstep when prod upgrades.
     min_version = "4.6.0"
     max_version = "4.6.99"
+    required_plugins = ["netbox_services"]
 
 
 config = NetBoxHostConfig

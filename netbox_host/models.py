@@ -20,9 +20,9 @@ from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
-from django.db.models import Q
 from django.urls import reverse
 from netbox.models import NetBoxModel
+from netbox_services.hostscope import HostScopedModel, host_constraints
 
 from .choices import FileFormatChoices, PackageManagerChoices, PackageStateChoices
 
@@ -34,63 +34,6 @@ REPOSITORY_VALIDATOR = RegexValidator(
 SUBDIRECTORY_VALIDATOR = RegexValidator(r"^(?!/)(?!.*\.\.)\S+$", "A relative path inside the repository.")
 NAME_MAX = 64
 PATH_MAX = 1024
-
-
-def host_constraints(label: str, *fields: str) -> list[models.BaseConstraint]:
-    """The exactly-one-host check plus a per-host unique constraint on ``fields``."""
-    return [
-        models.CheckConstraint(
-            condition=(
-                Q(device__isnull=False, virtual_machine__isnull=True)
-                | Q(device__isnull=True, virtual_machine__isnull=False)
-            ),
-            name=f"netbox_host_{label}_one_host",
-        ),
-        models.UniqueConstraint(
-            fields=["device", *fields],
-            condition=Q(device__isnull=False),
-            name=f"netbox_host_{label}_unique_device",
-        ),
-        models.UniqueConstraint(
-            fields=["virtual_machine", *fields],
-            condition=Q(virtual_machine__isnull=False),
-            name=f"netbox_host_{label}_unique_vm",
-        ),
-    ]
-
-
-class HostScopedModel(NetBoxModel):
-    """Exactly one of ``device`` / ``virtual_machine`` names the host the row is declared on."""
-
-    device = models.ForeignKey(
-        "dcim.Device",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name="+",
-    )
-    virtual_machine = models.ForeignKey(
-        "virtualization.VirtualMachine",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name="+",
-    )
-
-    class Meta:
-        abstract = True
-
-    @property
-    def host(self):
-        return self.device or self.virtual_machine
-
-    def clean(self) -> None:
-        super().clean()
-        if bool(self.device_id) == bool(self.virtual_machine_id):
-            raise ValidationError("Set exactly one of device or virtual machine.")
-
-    def get_absolute_url(self) -> str:
-        return reverse(f"plugins:netbox_host:{self._meta.model_name}", args=[self.pk])
 
 
 class HostGroup(HostScopedModel):
@@ -108,7 +51,7 @@ class HostGroup(HostScopedModel):
     class Meta:
         ordering = ("device", "virtual_machine", "name")
         verbose_name = "Host Group"
-        constraints = host_constraints("hostgroup", "name")
+        constraints = host_constraints("netbox_host", "hostgroup", "name")
 
     def __str__(self) -> str:
         return f"{self.host}: {self.name}"
@@ -141,7 +84,7 @@ class HostUser(HostScopedModel):
     class Meta:
         ordering = ("device", "virtual_machine", "name")
         verbose_name = "Host User"
-        constraints = host_constraints("hostuser", "name")
+        constraints = host_constraints("netbox_host", "hostuser", "name")
 
     def __str__(self) -> str:
         return f"{self.host}: {self.name}"
@@ -174,7 +117,7 @@ class HostDirectory(_OwnedPath):
         ordering = ("device", "virtual_machine", "path")
         verbose_name = "Host Directory"
         verbose_name_plural = "Host Directories"
-        constraints = host_constraints("hostdirectory", "path")
+        constraints = host_constraints("netbox_host", "hostdirectory", "path")
 
 
 class HostSymlink(_OwnedPath):
@@ -186,7 +129,7 @@ class HostSymlink(_OwnedPath):
     class Meta:
         ordering = ("device", "virtual_machine", "path")
         verbose_name = "Host Symlink"
-        constraints = host_constraints("hostsymlink", "path")
+        constraints = host_constraints("netbox_host", "hostsymlink", "path")
 
 
 class HostFile(_OwnedPath):
@@ -208,7 +151,7 @@ class HostFile(_OwnedPath):
     class Meta:
         ordering = ("device", "virtual_machine", "path")
         verbose_name = "Host File"
-        constraints = host_constraints("hostfile", "path")
+        constraints = host_constraints("netbox_host", "hostfile", "path")
 
     def clean(self) -> None:
         super().clean()
@@ -268,7 +211,7 @@ class HostSystemdUnit(HostScopedModel):
     class Meta:
         ordering = ("device", "virtual_machine", "name")
         verbose_name = "Host systemd Unit"
-        constraints = host_constraints("hostsystemdunit", "name")
+        constraints = host_constraints("netbox_host", "hostsystemdunit", "name")
 
     def __str__(self) -> str:
         return f"{self.host}: {self.name}"
@@ -296,7 +239,7 @@ class HostPackage(HostScopedModel):
     class Meta:
         ordering = ("device", "virtual_machine", "manager", "name")
         verbose_name = "Host Package"
-        constraints = host_constraints("hostpackage", "manager", "name")
+        constraints = host_constraints("netbox_host", "hostpackage", "manager", "name")
 
     def __str__(self) -> str:
         return f"{self.host}: {self.manager}:{self.name}"
@@ -322,7 +265,7 @@ class HostSourceCheckout(HostScopedModel):
     class Meta:
         ordering = ("device", "virtual_machine", "name")
         verbose_name = "Host Source Checkout"
-        constraints = host_constraints("hostsourcecheckout", "name")
+        constraints = host_constraints("netbox_host", "hostsourcecheckout", "name")
 
     def __str__(self) -> str:
         return f"{self.host}: {self.name} ({self.repository}@{self.ref})"

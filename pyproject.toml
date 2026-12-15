@@ -18,7 +18,8 @@ classifiers = [
     "Framework :: Django",
     "Programming Language :: Python :: 3",
 ]
-dependencies = []
+# The host-scope base (HostScopedModel, host_constraints) is netbox-services' (N3). Hard dependency.
+dependencies = ["netbox-services"]
 
 [project.urls]
 Repository = "https://github.com/JamesonRGrieve/netbox-host"
