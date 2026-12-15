@@ -14,6 +14,7 @@ from netbox_host.models import (
     HostFileEntry,
     HostGroup,
     HostPackage,
+    HostSourceCheckout,
     HostSymlink,
     HostSystemdUnit,
     HostUser,
@@ -191,3 +192,35 @@ class HostPackageTest(TestCase):
         HostPackage.objects.create(device=edge, manager=PackageManagerChoices.APT, name="os-haproxy")
         with self.assertRaises(IntegrityError), transaction.atomic():
             HostPackage.objects.create(device=edge, manager=PackageManagerChoices.PKG, name="os-haproxy")
+
+
+class HostSourceCheckoutTest(TestCase):
+    """Code a host fetches from a public git repository (typed home of opnsense_source_plugins)."""
+
+    def test_round_trips_on_a_device_with_ref_defaulting_to_main(self) -> None:
+        fw = make_device("src-fw")
+        c = HostSourceCheckout(device=fw, name="mcpserver", repository="example/opnsense-mcp", subdirectory="McpServer")
+        c.full_clean()
+        c.save()
+        self.assertEqual(HostSourceCheckout.objects.get(device=fw).ref, "main")
+        self.assertEqual(str(c), "src-fw: mcpserver (example/opnsense-mcp@main)")
+
+    def test_name_is_unique_per_host(self) -> None:
+        fw = make_device("src-dup")
+        HostSourceCheckout.objects.create(device=fw, name="mcpserver", repository="example/a")
+        HostSourceCheckout.objects.create(device=make_device("src-other"), name="mcpserver", repository="example/a")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            HostSourceCheckout.objects.create(device=fw, name="mcpserver", repository="example/b")
+
+    def test_repository_and_subdirectory_are_validated(self) -> None:
+        fw = make_device("src-bad")
+        HostSourceCheckout(device=fw, name="ok", repository="https://git.example.com/a/b.git").full_clean()
+        cases = (
+            {"repository": "not a repo"},
+            {"repository": "http://insecure.example.com/a.git"},
+            {"repository": "example/a", "subdirectory": "/abs"},
+            {"repository": "example/a", "subdirectory": "../escape"},
+        )
+        for fields in cases:
+            with self.subTest(fields=fields), self.assertRaises(ValidationError):
+                HostSourceCheckout(device=fw, name="bad", **fields).full_clean()

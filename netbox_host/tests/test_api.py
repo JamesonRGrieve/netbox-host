@@ -12,6 +12,7 @@ from netbox_host.models import (
     HostFileEntry,
     HostGroup,
     HostPackage,
+    HostSourceCheckout,
     HostSymlink,
     HostSystemdUnit,
     HostUser,
@@ -173,6 +174,28 @@ class HostPackageAPITest(*_CRUD):
             {"virtual_machine": vm.pk, "name": "nginx", "state": "absent"},
             {"virtual_machine": vm.pk, "name": "valkey-server", "group": "valkey"},
             {"device": edge.pk, "manager": "pkg", "name": "os-haproxy"},
+        ]
+
+
+class HostSourceCheckoutAPITest(*_CRUD):
+    model = HostSourceCheckout
+    brief_fields: ClassVar[list[str]] = ["device", "display", "id", "name", "ref", "url", "virtual_machine"]
+    bulk_update_data: ClassVar[dict[str, object]] = {"ref": "v1.2.0"}
+
+    @classmethod
+    def setUpTestData(cls) -> None:
+        fw = make_device("api-src-fw")
+        HostSourceCheckout.objects.bulk_create(
+            [HostSourceCheckout(device=fw, name=n, repository="example/plugin") for n in ("a", "b", "c")]
+        )
+        cls.create_data = [
+            {"device": fw.pk, "name": "mcpserver", "repository": "example/opnsense-mcp", "subdirectory": "McpServer"},
+            {"device": fw.pk, "name": "tagged", "repository": "example/plugin", "ref": "v2.0.0"},
+            {
+                "virtual_machine": make_vm("api-src-vm").pk,
+                "name": "tool",
+                "repository": "https://git.example.com/t.git",
+            },
         ]
 
 

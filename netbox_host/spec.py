@@ -60,6 +60,13 @@ SPECS: tuple[ModelSpec, ...] = (
         ("manager", "name"),
         ("name", "version"),
     ),
+    ModelSpec(
+        models.HostSourceCheckout,
+        "source-checkouts",
+        ("name", "repository", "ref", "subdirectory"),
+        ("name", "ref"),
+        ("name", "repository"),
+    ),
 )
 
 #: Foreign keys to other plugin models, by field name: the model they point at.

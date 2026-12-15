@@ -10,6 +10,7 @@ exactly one is set, so the pipeline reads "everything declared on host X" with o
 * :class:`HostFile` + :class:`HostFileEntry` -- a managed file and its ordered entries.
 * :class:`HostSystemdUnit` -- a unit's desired state; its definition is a :class:`HostFile`.
 * :class:`HostPackage` -- an OS or language package.
+* :class:`HostSourceCheckout` -- code a host fetches from a public git repository at a ref.
 
 Owners and groups are names, not FKs: many are created by packages (``www-data``), not declared.
 """
@@ -25,6 +26,10 @@ from .choices import FileFormatChoices, PackageManagerChoices, PackageStateChoic
 
 MODE_VALIDATOR = RegexValidator(r"^[0-7]{3,4}$", "An octal file mode such as 0644 or 755.")
 PATH_VALIDATOR = RegexValidator(r"^/", "An absolute path.")
+REPOSITORY_VALIDATOR = RegexValidator(
+    r"^(https://\S+|[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$", "owner/name on GitHub, or an https:// clone URL."
+)
+SUBDIRECTORY_VALIDATOR = RegexValidator(r"^(?!/)(?!.*\.\.)\S+$", "A relative path inside the repository.")
 NAME_MAX = 64
 PATH_MAX = 1024
 
@@ -279,3 +284,29 @@ class HostPackage(HostScopedModel):
 
     def __str__(self):
         return f"{self.host}: {self.manager}:{self.name}"
+
+
+class HostSourceCheckout(HostScopedModel):
+    """Code a host fetches from a public git repository at ``ref`` and installs from ``subdirectory``, e.g. an
+    in-house OPNsense plugin no package repository carries. Typed home of the device custom field
+    ``opnsense_source_plugins``; a service the code runs is a native ``ipam.Service`` on the same host."""
+
+    name = models.CharField(
+        max_length=NAME_MAX, help_text="The checkout's name on its host (OPNsense: the configd service)."
+    )
+    repository = models.CharField(max_length=255, validators=[REPOSITORY_VALIDATOR])
+    ref = models.CharField(max_length=128, default="main", help_text="The branch or tag the host fetches.")
+    subdirectory = models.CharField(
+        max_length=255,
+        blank=True,
+        validators=[SUBDIRECTORY_VALIDATOR],
+        help_text="The part of the repository the install uses (OPNsense: scripts/OPNsense/<subdirectory>).",
+    )
+
+    class Meta:
+        ordering = ("device", "virtual_machine", "name")
+        verbose_name = "Host Source Checkout"
+        constraints = host_constraints("hostsourcecheckout", "name")
+
+    def __str__(self) -> str:
+        return f"{self.host}: {self.name} ({self.repository}@{self.ref})"
