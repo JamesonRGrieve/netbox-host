@@ -1,0 +1,2 @@
+# floorplan seed run (2026-12-16, card 593): netbox-site-floorplan alone; it requires no other plugin.
+ratchet netbox_site_floorplan netbox-floorplan@fdbe3d0
