@@ -58,3 +58,8 @@ writes the baseline: a seed or an improvement fails the run with the whole basel
 `RATCHET_BASELINE_BEGIN` and `RATCHET_BASELINE_END`, and that block is committed as the new baseline.
 `tools/ratchet.py` and `tools/test_ratchet.py` are the **reference copies** for every netbox-*
 plugin; the others carry them byte-identical (checked by md5), and a change lands here first.
+
+`tools/nbgate/` is the gate itself for every netbox-* plugin (moved out of a session scratchpad, 2026-12-16):
+`job.sh` (the outer launcher, run detached on a granted lane), `inner.sh` (the run inside the memory cap) and a
+manifest per run (`buildout.manifest` is nbgate35's set: every SI 186 plugin in prod order). A change to the gate lands
+here, and a run's md5s go to Chief of Staff with its REQUEST.

@@ -1,0 +1,31 @@
+# nbgate35 (2026-12-16, card 593): every SI 186 plugin in prod order, plus telephony before surveillance.
+# <mode> <module> <source>   mode: dep | test | ratchet; source: <repo dir under SRC>@<sha7> or pypi:<spec>
+dep netbox_inventory pypi:netbox-inventory==2.6.0
+ratchet netbox_fs netbox-fs@51ea73b
+ratchet netbox_btrfs netbox-btrfs@45ae919
+ratchet netbox_zfs netbox-zfs@b2a15e2
+ratchet netbox_smart netbox-smart@819a1ac
+ratchet netbox_dhcp netbox-dhcp@48f126d
+ratchet netbox_data_link netbox-data-link@30f7c59
+ratchet netbox_system_services netbox-system-services@9730e20
+ratchet netbox_guests netbox-guests@785b0df
+ratchet netbox_services netbox-services@2219e15
+ratchet netbox_pf netbox-pf@ecea519
+dep netbox_dns pypi:netbox-plugin-dns==1.5.8
+dep netbox_load_balancing pypi:netbox-load-balancing==1.3.6
+ratchet netbox_load_balancing_acl netbox-load-balancing-acl@87baee0
+ratchet netbox_cloudflare netbox-cloudflare@470b244
+ratchet netbox_ai netbox-ai@de43cda
+ratchet netbox_wireguard netbox-wireguard@2c5bfe8
+ratchet netbox_mermaid netbox-mermaid@a8d624b
+ratchet netbox_meshcore netbox-meshcore@b21c8b5
+ratchet netbox_reticulum netbox-reticulum@07e5b3e
+ratchet netbox_database netbox-database@cda9c7a
+ratchet netbox_email netbox-email@2795178
+ratchet netbox_federation netbox-federation@d3c2365
+ratchet netbox_pki netbox-pki@8cade0b
+ratchet netbox_webserver netbox-webserver@4a2561b
+ratchet netbox_wordpress netbox-wordpress@8d040c9
+ratchet netbox_host netbox-host@c05062a
+ratchet netbox_telephony netbox-telephony@4aef22c
+ratchet netbox_surveillance netbox-surveillance@4ce0c2e
