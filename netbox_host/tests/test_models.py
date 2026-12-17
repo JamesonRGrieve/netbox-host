@@ -152,6 +152,10 @@ class HostFileTest(TestCase):
             HostFileEntry(
                 file=f, position=1, key="DB_PASSWORD", value="hunter2", openbao_path="secret/x#pw"
             ).full_clean()
+        with self.assertRaises(ValidationError):
+            HostFileEntry(file=f, position=1, key="DB_PASSWORD", openbao_path="hunter2").full_clean()
+        with self.assertRaises(ValidationError):
+            HostFileEntry(file=f, position=1, key="DB_PASSWORD", openbao_path="https://bao.example/x").full_clean()
         HostFileEntry(file=f, position=1, key="DB_PASSWORD", openbao_path="secret/x#pw").full_clean()
 
     def test_deleting_a_file_deletes_its_entries(self):

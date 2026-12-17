@@ -23,6 +23,7 @@ from django.db import models
 from django.urls import reverse
 from netbox.models import NetBoxModel
 from netbox_services.hostscope import HostScopedModel, host_constraints
+from netbox_services.validators import validate_openbao_ref
 
 from .choices import FileFormatChoices, PackageManagerChoices, PackageStateChoices
 
@@ -192,6 +193,8 @@ class HostFileEntry(NetBoxModel):
         super().clean()
         if self.value and self.openbao_path:
             raise ValidationError("A secret entry names its openbao_path and leaves value empty.")
+        if self.openbao_path:
+            validate_openbao_ref(self.openbao_path)
 
 
 class HostSystemdUnit(HostScopedModel):
