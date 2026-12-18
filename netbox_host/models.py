@@ -194,7 +194,7 @@ class HostFileEntry(NetBoxModel):
         if self.value and self.openbao_path:
             raise ValidationError("A secret entry names its openbao_path and leaves value empty.")
         if self.openbao_path:
-            validate_openbao_ref(self.openbao_path)
+            validate_openbao_ref(str(self.openbao_path))
 
 
 class HostSystemdUnit(HostScopedModel):
