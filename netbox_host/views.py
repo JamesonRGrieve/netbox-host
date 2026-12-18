@@ -19,6 +19,7 @@ def _register(spec: ModelSpec) -> None:
         template_name = OBJECT_TEMPLATE
 
         def get_extra_context(self, request, instance):
+            del request
             host = ("device", "virtual_machine") if spec.host_scoped else ()
             rows = []
             for field in (*host, *spec.fields):
