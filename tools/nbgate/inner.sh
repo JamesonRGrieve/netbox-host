@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # NetBox Plugins gate (inner; runs inside the capped scope). One NetBox, one DB, several plugins.
 # Started by tools/nbgate/job.sh; SOP: Testing a NetBox Plugin on a Build Runner. History below is per revision.
+# inner12 (nbgate41): the migration check ran per plugin between suites, so a drift in 25 repos showed only over 40
+# minutes of tests. It now runs for every plugin before migrate, and any drift ends the run RED there.
 # inner11 (nbgate34): 58133's root pool (pool_10k146gb: the rig, the plugin trees, podman's storage) ran at ~27%
 # iowait under other sessions' builds; every manage.py start sat in D state importing from it, makemigrations timed
 # out (rc 124) and a killed one held its DB session open, so fs's test could not clone the test DB. The rig is now read
@@ -20,13 +22,13 @@
 # is not the plugin's). A plugin whose fast tier fails no longer stops the run: its slow tier runs its tests only and
 # the run ends RED, so one bad plugin doesn't cost every other plugin's seed.
 # Usage: nbgate_inner3.sh <cores> <run> <mode>:<module>=<source> ...   (PLUGINS order = argument order)
-#   mode dep      = loaded only;  test = makemigrations --check + test --parallel 4
+#   mode dep      = loaded only;  test = test --parallel 4 (both modes: makemigrations --check first)
 #   ratchet       = the full ratchet (Code Quality and Testing → Gates and ratchets):
 #                   FAST tier, before any database starts: tools/test_ratchet.py, ruff format --check (zero diff),
 #                   then ruff check, basedpyright --strict, --verifytypes, vulture and the source scan, judged by
 #                   tools/ratchet.py check fast against the repo's .ratchet-baseline.json. A fast-tier failure ends
 #                   the gate there (slow tests run only once the fast tier is green at that SHA).
-#                   SLOW tier: makemigrations --check, the suite under coverage, ratchet check slow, ratchet final.
+#                   SLOW tier: the suite under coverage, ratchet check slow, ratchet final.
 #   source        = a git worktree, or pypi:<spec> (installed --no-deps into the job's own $WORK/site)
 set -uo pipefail
 serial_rerun() {  # <module>: name the failure a crashed parallel run hid
@@ -219,14 +221,28 @@ EOF
   export NETBOX_CONFIGURATION=nbplugins_nbconf
   cd "$RIG/netbox/netbox"
 
+  # Migration drift, every plugin, before migrate: one cheap check that ends the run ahead of the suites.
+  local drift=0
+  for i in "${!mods[@]}"; do
+    [ "${modes[$i]}" = dep ] && continue
+    local dm="${mods[$i]}"
+    timeout 300 "$PY" manage.py makemigrations "$dm" --check --dry-run >"$LOGS/$dm.makemigrations.log" 2>&1; s=$?
+    echo "$dm makemigrations rc=$s"
+    [ $s -eq 0 ] || { drift=1; grep -vE "^\s*$|W004|^System check|^WARNINGS" "$LOGS/$dm.makemigrations.log" | tail -12; }
+  done
+  if [ $drift -ne 0 ]; then
+    echo "MIGRATION_DRIFT: stopping before migrate and the suites"
+    cleanup
+    echo "=== RESULT: RED $(date -u +%FT%TZ)"
+    return 1
+  fi
+
   echo "=== migrate"; timeout 3600 "$PY" manage.py migrate --no-input >"$LOGS/migrate.log" 2>&1; s=$?
   tail -3 "$LOGS/migrate.log"; echo "migrate rc=$s"
   if [ $s -ne 0 ]; then rc=1; else
     for i in "${!mods[@]}"; do
       local m="${mods[$i]}" w="${wts[$i]}" md="$WORK/measure/${mods[$i]}"
       [ "${modes[$i]}" = dep ] && continue
-      echo "=== $m: makemigrations --check"; timeout 300 "$PY" manage.py makemigrations "$m" --check --dry-run >"$LOGS/$m.makemigrations.log" 2>&1; s=$?
-      tail -3 "$LOGS/$m.makemigrations.log"; echo "$m makemigrations rc=$s"; [ $s -eq 0 ] || rc=1
       if [ "${modes[$i]}" = ratchet ]; then
         echo "=== $m: test under coverage"
         export COVERAGE_FILE="$md/.coverage"

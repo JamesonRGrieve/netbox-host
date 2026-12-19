@@ -49,7 +49,9 @@ ephemeral NetBox*), in two tiers. The slow tier runs only once the fast tier is 
   (needs `netbox_host/py.typed`), `vulture --min-confidence 80`, and `tools/ratchet.py scan`
   (suppressions, unlinked TODOs, `TODO(dry)`, models no test names, CSS). Then
   `tools/ratchet.py check fast`.
-- **Slow:** `makemigrations netbox_host --check --dry-run`, the suite under coverage
+- **Migration check:** `makemigrations --check --dry-run` for every plugin, before migrate and any suite; drift ends
+  the run.
+- **Slow:** the suite under coverage
   (`[tool.coverage]` in `pyproject.toml`, branch, migrations and tests omitted), then
   `tools/ratchet.py check slow` and `final`.
 
