@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+from typing import Any
+
 from netbox.views import generic
 from utilities.views import register_model_view
 
@@ -23,10 +25,12 @@ def _register(spec: ModelSpec) -> None:
             host = ("device", "virtual_machine") if spec.host_scoped else ()
             rows = []
             for field in (*host, *spec.fields):
-                model_field = model._meta.get_field(field)
+                model_field: Any = model._meta.get_field(field)
                 value = getattr(instance, field)
                 if model_field.many_to_many:
                     value = ", ".join(str(v) for v in value.all())
+                elif model_field.get_internal_type() == "ArrayField":
+                    value = ", ".join(str(v) for v in value)
                 elif model_field.choices:
                     value = getattr(instance, f"get_{field}_display")()
                 rows.append((model_field.verbose_name, value))

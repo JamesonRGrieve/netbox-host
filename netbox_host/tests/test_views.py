@@ -36,7 +36,7 @@ class HostViewsTest(_TestCase):
         cls.user = users_mod.User.objects.create_superuser("host-viewer", "viewer@example.com", "pass")
         utils: Any = import_module("netbox_host.tests.utils")
         vm = utils.make_vm("view-vm")
-        group = manager(HostGroup).create(virtual_machine=vm, name="media")
+        group = manager(HostGroup).create(virtual_machine=vm, name="media", privileges=["page-all", "page-status"])
         account = manager(HostUser).create(virtual_machine=vm, name="samba", primary_group=group)
         account.groups.add(group)
         managed = manager(HostFile).create(virtual_machine=vm, path="/etc/samba/smb.conf", format="ini")
@@ -60,6 +60,17 @@ class HostViewsTest(_TestCase):
         managed = self.objects["hostfile"]
         resp = self.client.get(managed.get_absolute_url())
         self.assertContains(resp, managed.get_format_display())
+
+    def test_privileges_are_joined_in_the_list_and_on_the_page(self) -> None:
+        group = self.objects["hostgroup"]
+        for url in (group.get_absolute_url(), _reverse("plugins:netbox_host:hostgroup_list")):
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), "page-all, page-status")
+
+    def test_empty_privileges_show_no_brackets(self) -> None:
+        group = self.objects["hostgroup"]
+        manager(HostGroup).filter(pk=group.pk).update(privileges=[])
+        self.assertNotContains(self.client.get(group.get_absolute_url()), "<td>[]</td>")
 
     def setUp(self) -> None:
         self.client.force_login(self.user)

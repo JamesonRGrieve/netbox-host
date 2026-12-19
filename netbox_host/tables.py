@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+from typing import Any
+
 import django_tables2 as tables
 from netbox.tables import NetBoxTable, columns
 
@@ -19,11 +21,13 @@ def _build(spec: ModelSpec) -> type[NetBoxTable]:
         attrs["device"] = tables.Column(linkify=True)
         attrs["virtual_machine"] = tables.Column(linkify=True)
     for field in spec.fields[1:]:
-        model_field = spec.model._meta.get_field(field)
+        model_field: Any = spec.model._meta.get_field(field)
         if field in PLUGIN_FKS and not model_field.many_to_many:
             attrs[field] = tables.Column(linkify=True)
         elif model_field.get_internal_type() == "BooleanField":
             attrs[field] = columns.BooleanColumn()
+        elif model_field.get_internal_type() == "ArrayField":
+            attrs[field] = columns.ArrayColumn()
         elif model_field.choices:
             attrs[field] = columns.ChoiceFieldColumn()
     attrs["Meta"] = type(
