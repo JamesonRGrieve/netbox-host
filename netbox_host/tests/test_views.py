@@ -72,6 +72,12 @@ class HostViewsTest(_TestCase):
         manager(HostGroup).filter(pk=group.pk).update(privileges=[])
         self.assertNotContains(self.client.get(group.get_absolute_url()), "<td>[]</td>")
 
+    def test_detail_shows_ticks_and_initialisms(self) -> None:
+        resp = self.client.get(self.objects["hostuser"].get_absolute_url())
+        self.assertContains(resp, "API Key")
+        for text in ("<td>True</td>", "<td>False</td>"):
+            self.assertNotContains(resp, text)
+
     def setUp(self) -> None:
         self.client.force_login(self.user)
 

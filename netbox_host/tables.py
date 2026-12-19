@@ -6,6 +6,9 @@ from netbox.tables import NetBoxTable, columns
 
 from .spec import PLUGIN_FKS, SPECS, ModelSpec
 
+# An empty list shows the table's dash, like a missing value.
+NO_ITEMS = (None, "", list[str]())
+
 #: model -> table class.
 TABLES: dict[type, type[NetBoxTable]] = {}
 
@@ -18,7 +21,7 @@ def _column(name: str, field: Any) -> object | None:
     if kind == "BooleanField":
         return columns.BooleanColumn()
     if kind == "ArrayField":
-        return columns.ArrayColumn()
+        return columns.ArrayColumn(empty_values=NO_ITEMS)
     return columns.ChoiceFieldColumn() if field.choices else None
 
 

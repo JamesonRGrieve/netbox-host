@@ -1,5 +1,6 @@
 {# SPDX-License-Identifier: AGPL-3.0-or-later #}
 {% extends 'generic/object.html' %}
+{% load helpers %}
 
 {% block content %}
   <div class="row mb-3">
@@ -10,7 +11,7 @@
           {% for label, value in rows %}
             <tr>
               <th scope="row">{{ label|bettertitle }}</th>
-              <td>{% if value.get_absolute_url %}<a href="{{ value.get_absolute_url }}">{{ value }}</a>{% else %}{{ value|placeholder }}{% endif %}</td>
+              <td>{% if value.get_absolute_url %}<a href="{{ value.get_absolute_url }}">{{ value }}</a>{% elif value is True or value is False %}{% checkmark value %}{% else %}{{ value|placeholder }}{% endif %}</td>
             </tr>
           {% endfor %}
         </table>

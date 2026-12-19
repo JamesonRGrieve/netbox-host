@@ -2,6 +2,7 @@
 from typing import Any
 
 from netbox.views import generic
+from netbox_services.detail import field_label
 from utilities.views import register_model_view
 
 from .filtersets import FILTERSETS
@@ -33,7 +34,7 @@ def _register(spec: ModelSpec) -> None:
                     value = ", ".join(str(v) for v in value)
                 elif model_field.choices:
                     value = getattr(instance, f"get_{field}_display")()
-                rows.append((model_field.verbose_name, value))
+                rows.append((field_label(str(model_field.verbose_name)), value))
             return {"rows": rows}
 
     # (view name, base view, class attrs, register_model_view kwargs), as NetBox's own apps register them.
