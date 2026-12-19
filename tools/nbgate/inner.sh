@@ -64,7 +64,7 @@ export PYTHONDONTWRITEBYTECODE=1
 export UV_CACHE_DIR="$WORK/uvcache"
 
 cleanup() {
-  podman rm -f "$PG" "$RD" >/dev/null 2>&1 || true
+  podman rm -f -v "$PG" "$RD" >/dev/null 2>&1 || true
   # inner8: keep the measures (ruff, basedpyright JSON, verifytypes, vulture output) for diagnosis.
   if [ -d "$WORK/measure" ]; then rm -rf "/var/tmp/$RUN-measure"; cp -a "$WORK/measure" "/var/tmp/$RUN-measure" 2>/dev/null || true; fi
   rm -rf "$WORK" 2>/dev/null || true
