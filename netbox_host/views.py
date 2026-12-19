@@ -20,12 +20,12 @@ def _register(spec: ModelSpec) -> None:
     class ObjectView(generic.ObjectView):
         template_name = OBJECT_TEMPLATE
 
-        def get_extra_context(self, request, instance):
+        def get_extra_context(self, request: Any, instance: Any) -> dict[str, Any]:
             del request
             host = ("device", "virtual_machine") if spec.host_scoped else ()
-            rows = []
+            rows: list[tuple[str, Any]] = []
             for field in (*host, *spec.fields):
-                model_field: Any = model._meta.get_field(field)
+                model_field = model._meta.get_field(field)
                 value = getattr(instance, field)
                 if model_field.many_to_many:
                     value = ", ".join(str(v) for v in value.all())

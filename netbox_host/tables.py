@@ -10,6 +10,18 @@ from .spec import PLUGIN_FKS, SPECS, ModelSpec
 TABLES: dict[type, type[NetBoxTable]] = {}
 
 
+def _column(name: str, field: Any) -> object | None:
+    """The column one spec field needs; None keeps the table's default."""
+    if name in PLUGIN_FKS and not field.many_to_many:
+        return tables.Column(linkify=True)
+    kind: str = field.get_internal_type()
+    if kind == "BooleanField":
+        return columns.BooleanColumn()
+    if kind == "ArrayField":
+        return columns.ArrayColumn()
+    return columns.ChoiceFieldColumn() if field.choices else None
+
+
 def _build(spec: ModelSpec) -> type[NetBoxTable]:
     name = spec.model._meta.model_name
     attrs: dict[str, object] = {
@@ -21,15 +33,9 @@ def _build(spec: ModelSpec) -> type[NetBoxTable]:
         attrs["device"] = tables.Column(linkify=True)
         attrs["virtual_machine"] = tables.Column(linkify=True)
     for field in spec.fields[1:]:
-        model_field: Any = spec.model._meta.get_field(field)
-        if field in PLUGIN_FKS and not model_field.many_to_many:
-            attrs[field] = tables.Column(linkify=True)
-        elif model_field.get_internal_type() == "BooleanField":
-            attrs[field] = columns.BooleanColumn()
-        elif model_field.get_internal_type() == "ArrayField":
-            attrs[field] = columns.ArrayColumn()
-        elif model_field.choices:
-            attrs[field] = columns.ChoiceFieldColumn()
+        column = _column(field, spec.model._meta.get_field(field))
+        if column is not None:
+            attrs[field] = column
     attrs["Meta"] = type(
         "Meta",
         (NetBoxTable.Meta,),
