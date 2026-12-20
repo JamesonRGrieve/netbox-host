@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """REST API CRUD tests (real DB + real API client, no mocks), one test class per model."""
 
-from typing import ClassVar
+from typing import Any, ClassVar
 
+from django.db.models import Model
 from netbox_services.orm import manager
 from utilities.testing import APIViewTestCases
 
@@ -28,18 +29,16 @@ class _PluginAPI:
     view_namespace = "plugins-api:netbox_host"
 
 
-_CRUD = (
+class HostGroupAPITest(
     _PluginAPI,
     APIViewTestCases.GetObjectViewTestCase,
     APIViewTestCases.ListObjectsViewTestCase,
     APIViewTestCases.CreateObjectViewTestCase,
     APIViewTestCases.UpdateObjectViewTestCase,
     APIViewTestCases.DeleteObjectViewTestCase,
-)
-
-
-class HostGroupAPITest(*_CRUD):
-    model = HostGroup
+):
+    model: type[Model] = HostGroup
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[list[str]] = ["device", "display", "id", "name", "url", "virtual_machine"]
     bulk_update_data: ClassVar[dict[str, object]] = {"system": True}
 
@@ -55,8 +54,16 @@ class HostGroupAPITest(*_CRUD):
         ]
 
 
-class HostUserAPITest(*_CRUD):
-    model = HostUser
+class HostUserAPITest(
+    _PluginAPI,
+    APIViewTestCases.GetObjectViewTestCase,
+    APIViewTestCases.ListObjectsViewTestCase,
+    APIViewTestCases.CreateObjectViewTestCase,
+    APIViewTestCases.UpdateObjectViewTestCase,
+    APIViewTestCases.DeleteObjectViewTestCase,
+):
+    model: type[Model] = HostUser
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[list[str]] = ["device", "display", "id", "name", "url", "virtual_machine"]
     bulk_update_data: ClassVar[dict[str, object]] = {"shell": "/bin/bash"}
 
@@ -73,8 +80,16 @@ class HostUserAPITest(*_CRUD):
         ]
 
 
-class HostDirectoryAPITest(*_CRUD):
-    model = HostDirectory
+class HostDirectoryAPITest(
+    _PluginAPI,
+    APIViewTestCases.GetObjectViewTestCase,
+    APIViewTestCases.ListObjectsViewTestCase,
+    APIViewTestCases.CreateObjectViewTestCase,
+    APIViewTestCases.UpdateObjectViewTestCase,
+    APIViewTestCases.DeleteObjectViewTestCase,
+):
+    model: type[Model] = HostDirectory
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[list[str]] = ["device", "display", "id", "path", "url", "virtual_machine"]
     bulk_update_data: ClassVar[dict[str, object]] = {"mode": "0750"}
 
@@ -89,8 +104,16 @@ class HostDirectoryAPITest(*_CRUD):
         ]
 
 
-class HostSymlinkAPITest(*_CRUD):
-    model = HostSymlink
+class HostSymlinkAPITest(
+    _PluginAPI,
+    APIViewTestCases.GetObjectViewTestCase,
+    APIViewTestCases.ListObjectsViewTestCase,
+    APIViewTestCases.CreateObjectViewTestCase,
+    APIViewTestCases.UpdateObjectViewTestCase,
+    APIViewTestCases.DeleteObjectViewTestCase,
+):
+    model: type[Model] = HostSymlink
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[list[str]] = ["device", "display", "id", "path", "target", "url", "virtual_machine"]
     bulk_update_data: ClassVar[dict[str, object]] = {"owner": "samba"}
 
@@ -105,8 +128,16 @@ class HostSymlinkAPITest(*_CRUD):
         ]
 
 
-class HostFileAPITest(*_CRUD):
-    model = HostFile
+class HostFileAPITest(
+    _PluginAPI,
+    APIViewTestCases.GetObjectViewTestCase,
+    APIViewTestCases.ListObjectsViewTestCase,
+    APIViewTestCases.CreateObjectViewTestCase,
+    APIViewTestCases.UpdateObjectViewTestCase,
+    APIViewTestCases.DeleteObjectViewTestCase,
+):
+    model: type[Model] = HostFile
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[list[str]] = ["device", "display", "format", "id", "path", "url", "virtual_machine"]
     bulk_update_data: ClassVar[dict[str, object]] = {"description": "managed"}
 
@@ -123,8 +154,16 @@ class HostFileAPITest(*_CRUD):
         ]
 
 
-class HostFileEntryAPITest(*_CRUD):
-    model = HostFileEntry
+class HostFileEntryAPITest(
+    _PluginAPI,
+    APIViewTestCases.GetObjectViewTestCase,
+    APIViewTestCases.ListObjectsViewTestCase,
+    APIViewTestCases.CreateObjectViewTestCase,
+    APIViewTestCases.UpdateObjectViewTestCase,
+    APIViewTestCases.DeleteObjectViewTestCase,
+):
+    model: type[Model] = HostFileEntry
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[list[str]] = ["display", "file", "id", "key", "position", "url"]
     bulk_update_data: ClassVar[dict[str, object]] = {"section": "global"}
 
@@ -140,8 +179,16 @@ class HostFileEntryAPITest(*_CRUD):
         ]
 
 
-class HostSystemdUnitAPITest(*_CRUD):
-    model = HostSystemdUnit
+class HostSystemdUnitAPITest(
+    _PluginAPI,
+    APIViewTestCases.GetObjectViewTestCase,
+    APIViewTestCases.ListObjectsViewTestCase,
+    APIViewTestCases.CreateObjectViewTestCase,
+    APIViewTestCases.UpdateObjectViewTestCase,
+    APIViewTestCases.DeleteObjectViewTestCase,
+):
+    model: type[Model] = HostSystemdUnit
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[list[str]] = ["device", "display", "id", "name", "url", "virtual_machine"]
     bulk_update_data: ClassVar[dict[str, object]] = {"started": False}
 
@@ -161,8 +208,16 @@ class HostSystemdUnitAPITest(*_CRUD):
         ]
 
 
-class HostPackageAPITest(*_CRUD):
-    model = HostPackage
+class HostPackageAPITest(
+    _PluginAPI,
+    APIViewTestCases.GetObjectViewTestCase,
+    APIViewTestCases.ListObjectsViewTestCase,
+    APIViewTestCases.CreateObjectViewTestCase,
+    APIViewTestCases.UpdateObjectViewTestCase,
+    APIViewTestCases.DeleteObjectViewTestCase,
+):
+    model: type[Model] = HostPackage
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[list[str]] = ["device", "display", "id", "manager", "name", "url", "virtual_machine"]
     bulk_update_data: ClassVar[dict[str, object]] = {"version": "4.19"}
 
@@ -180,8 +235,16 @@ class HostPackageAPITest(*_CRUD):
         ]
 
 
-class HostSourceCheckoutAPITest(*_CRUD):
-    model = HostSourceCheckout
+class HostSourceCheckoutAPITest(
+    _PluginAPI,
+    APIViewTestCases.GetObjectViewTestCase,
+    APIViewTestCases.ListObjectsViewTestCase,
+    APIViewTestCases.CreateObjectViewTestCase,
+    APIViewTestCases.UpdateObjectViewTestCase,
+    APIViewTestCases.DeleteObjectViewTestCase,
+):
+    model: type[Model] = HostSourceCheckout
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[list[str]] = ["device", "display", "id", "name", "ref", "url", "virtual_machine"]
     bulk_update_data: ClassVar[dict[str, object]] = {"ref": "v1.2.0"}
 
@@ -205,7 +268,8 @@ class HostSourceCheckoutAPITest(*_CRUD):
 class WhitespaceRoundTripTest(_PluginAPI, APIViewTestCases.CreateObjectViewTestCase):
     """indent, separator and value keep their leading/trailing whitespace through the API."""
 
-    model = HostFile
+    model: type[Model] = HostFile
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[list[str]] = ["device", "display", "format", "id", "path", "url", "virtual_machine"]
 
     @classmethod
