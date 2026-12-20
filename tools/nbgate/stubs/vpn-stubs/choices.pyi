@@ -1,0 +1,122 @@
+import logging
+from django.db.models import QuerySet
+from typing import Any, ClassVar, TypeVar
+from collections.abc import Sequence, Iterable, Callable
+import datetime, decimal, uuid
+import netaddr
+from django.db import models
+from django.db.models.manager import ManyToManyRelatedManager, RelatedManager
+from taggit.managers import _TaggableManager, TaggableManager
+from utilities.querysets import RestrictedQuerySet, RestrictedManager, RestrictedRelatedManager, RestrictedManyToManyManager, _RestrictedManagerAccessor, _TreeManagerAccessor
+from utilities.choices import ChoiceSet
+_T = TypeVar('_T')
+
+class TunnelStatusChoices(ChoiceSet):
+    key: str
+    STATUS_PLANNED: str
+    STATUS_ACTIVE: str
+    STATUS_DISABLED: str
+    CHOICES: Any
+class TunnelEncapsulationChoices(ChoiceSet):
+    ENCAP_GRE: str
+    ENCAP_IPSEC_TRANSPORT: str
+    ENCAP_IPSEC_TUNNEL: str
+    ENCAP_IP_IP: str
+    ENCAP_L2TP: str
+    ENCAP_OPENVPN: str
+    ENCAP_PPTP: str
+    ENCAP_WIREGUARD: str
+    CHOICES: Any
+class TunnelTerminationTypeChoices(ChoiceSet):
+    TYPE_DEVICE: str
+    TYPE_VIRTUALMACHINE: str
+    CHOICES: Any
+class TunnelTerminationRoleChoices(ChoiceSet):
+    ROLE_PEER: str
+    ROLE_HUB: str
+    ROLE_SPOKE: str
+    CHOICES: Any
+class IKEVersionChoices(ChoiceSet):
+    VERSION_1: int
+    VERSION_2: int
+    CHOICES: Any
+class IKEModeChoices(ChoiceSet):
+    AGGRESSIVE: str
+    MAIN: str
+    CHOICES: Any
+class AuthenticationMethodChoices(ChoiceSet):
+    PRESHARED_KEYS: str
+    CERTIFICATES: str
+    RSA_SIGNATURES: str
+    DSA_SIGNATURES: str
+    CHOICES: Any
+class IPSecModeChoices(ChoiceSet):
+    ESP: str
+    AH: str
+    CHOICES: Any
+class EncryptionAlgorithmChoices(ChoiceSet):
+    ENCRYPTION_AES128_CBC: str
+    ENCRYPTION_AES128_GCM: str
+    ENCRYPTION_AES192_CBC: str
+    ENCRYPTION_AES192_GCM: str
+    ENCRYPTION_AES256_CBC: str
+    ENCRYPTION_AES256_GCM: str
+    ENCRYPTION_3DES: str
+    ENCRYPTION_DES: str
+    CHOICES: Any
+class AuthenticationAlgorithmChoices(ChoiceSet):
+    AUTH_HMAC_SHA1: str
+    AUTH_HMAC_SHA256: str
+    AUTH_HMAC_SHA384: str
+    AUTH_HMAC_SHA512: str
+    AUTH_HMAC_MD5: str
+    CHOICES: Any
+class DHGroupChoices(ChoiceSet):
+    GROUP_1: int
+    GROUP_2: int
+    GROUP_5: int
+    GROUP_14: int
+    GROUP_15: int
+    GROUP_16: int
+    GROUP_17: int
+    GROUP_18: int
+    GROUP_19: int
+    GROUP_20: int
+    GROUP_21: int
+    GROUP_22: int
+    GROUP_23: int
+    GROUP_24: int
+    GROUP_25: int
+    GROUP_26: int
+    GROUP_27: int
+    GROUP_28: int
+    GROUP_29: int
+    GROUP_30: int
+    GROUP_31: int
+    GROUP_32: int
+    GROUP_33: int
+    GROUP_34: int
+    CHOICES: Any
+class L2VPNTypeChoices(ChoiceSet):
+    TYPE_VPLS: str
+    TYPE_VPWS: str
+    TYPE_EPL: str
+    TYPE_EVPL: str
+    TYPE_EPLAN: str
+    TYPE_EVPLAN: str
+    TYPE_EPTREE: str
+    TYPE_EVPTREE: str
+    TYPE_VXLAN: str
+    TYPE_VXLAN_EVPN: str
+    TYPE_MPLS_EVPN: str
+    TYPE_PBB_EVPN: str
+    TYPE_EVPN_VPWS: str
+    TYPE_SPB: str
+    CHOICES: Any
+    P2P: Any
+class L2VPNStatusChoices(ChoiceSet):
+    key: str
+    STATUS_ACTIVE: str
+    STATUS_PLANNED: str
+    STATUS_DECOMMISSIONING: str
+    CHOICES: Any

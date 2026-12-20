@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # NetBox Plugins gate (inner; runs inside the capped scope). One NetBox, one DB, several plugins.
 # Started by tools/nbgate/job.sh; SOP: Testing a NetBox Plugin on a Build Runner. History below is per revision.
+# inner13: basedpyright reads tools/nbgate/stubs. Without them every NetBox attribute is unknown, which hid our own
+# errors among thousands (2026-12-20); a baseline seeded without the stubs can't be compared with one seeded with them.
 # inner12 (nbgate41): the migration check ran per plugin between suites, so a drift in 25 repos showed only over 40
 # minutes of tests. It now runs for every plugin before migrate, and any drift ends the run RED there.
 # inner11 (nbgate34): 58133's root pool (pool_10k146gb: the rig, the plugin trees, podman's storage) ran at ~27%
@@ -40,6 +42,9 @@ serial_rerun() {  # <module>: name the failure a crashed parallel run hid
   grep -E "^Ran |^OK|^FAILED" "$LOGS/$1.serial.log" | tail -3
 }
 CORES="${1:?cores}"; RUN="${2:?run}"; shift 2
+# Type stubs for NetBox and its libraries (NetBox ships none); only the type checker sees them.
+STUBS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/stubs"
+[ -d "$STUBS/netbox-stubs" ] || { echo "FAIL: type stubs missing in $STUBS"; exit 2; }
 RIG="${NBGATE_RIG:-/home/jameson/nbharness/rig-9eb454}"
 WORK="/var/tmp/nbplugins-$RUN"
 # Every plugin's `manage.py test` uses --keepdb: without it each plugin rebuilds the test database
@@ -109,8 +114,10 @@ fast_tier() {
     cd "$w" || exit 2
     measure "$md" ruff 300 bash -c "git -c safe.directory='*' ls-files -z -- '*.py' |
       { mapfile -d '' files; '$WORK/q/bin/ruff' check --no-cache --force-exclude --output-format json \"\${files[@]}\"; }" || exit $?
-    measure "$md" basedpyright 900 "$WORK/q/bin/basedpyright" --pythonpath "$PY" --outputjson || exit $?
-    measure "$md" verifytypes 900 "$WORK/q/bin/basedpyright" --pythonpath "$PY" --verifytypes "$m" \
+    measure "$md" basedpyright 900 env PYTHONPATH="$STUBS:$PYTHONPATH" "$WORK/q/bin/basedpyright" \
+      --pythonpath "$PY" --outputjson || exit $?
+    measure "$md" verifytypes 900 env PYTHONPATH="$STUBS:$PYTHONPATH" "$WORK/q/bin/basedpyright" \
+      --pythonpath "$PY" --verifytypes "$m" \
       --ignoreexternal --outputjson || exit $?
     measure "$md" vulture 300 bash -c "git -c safe.directory='*' ls-files -z -- '*.py' ':!$m/migrations/*' |
       { mapfile -d '' files; '$WORK/q/bin/vulture' --min-confidence $VULTURE_MIN_CONFIDENCE \"\${files[@]}\"; }" || exit $?

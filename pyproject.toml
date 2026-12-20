@@ -40,7 +40,7 @@ extend-exclude = ["netbox_host/migrations"]
 typeCheckingMode = "strict"
 pythonVersion = "3.13"
 include = ["netbox_host", "tools"]
-exclude = ["netbox_host/migrations"]
+exclude = ["netbox_host/migrations", "tools/nbgate/stubs"]
 reportUnnecessaryTypeIgnoreComment = "error"
 
 [tool.coverage.run]

@@ -1,0 +1,39 @@
+import logging
+from django.db.models import QuerySet
+from typing import Any, ClassVar, TypeVar
+from collections.abc import Sequence, Iterable, Callable
+import datetime, decimal, uuid
+import netaddr
+from django.db import models
+from django.db.models.manager import ManyToManyRelatedManager, RelatedManager
+from taggit.managers import _TaggableManager, TaggableManager
+from utilities.querysets import RestrictedQuerySet, RestrictedManager, RestrictedRelatedManager, RestrictedManyToManyManager, _RestrictedManagerAccessor, _TreeManagerAccessor
+from typing import Any
+from django.views.generic.list import ListView
+from django_tables2 import tables
+_T = TypeVar('_T')
+
+class TableMixinBase:
+    context_table_name: str
+    table_pagination: Any
+    def get_context_table_name(self, table: Any) -> Any: ...
+    def get_table_pagination(self, table: Any) -> Any: ...
+    def get_paginate_by(self, table_data: Any) -> Any: ...
+class SingleTableMixin(TableMixinBase):
+    table_class: Any
+    table_data: Any
+    def get_table_class(self) -> Any: ...
+    def get_table(self, **kwargs: Any) -> Any: ...
+    def get_table_data(self) -> Any: ...
+    def get_table_kwargs(self) -> Any: ...
+    def get_context_data(self, **kwargs: Any) -> Any: ...
+class SingleTableView(SingleTableMixin, ListView):
+    ...
+class MultiTableMixin(TableMixinBase):
+    tables: Any
+    tables_data: Any
+    table_prefix: str
+    context_table_name: str
+    def get_tables(self) -> Any: ...
+    def get_tables_data(self) -> Any: ...
+    def get_context_data(self, **kwargs: Any) -> Any: ...
