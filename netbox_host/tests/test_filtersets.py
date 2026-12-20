@@ -7,6 +7,7 @@ from typing import Any
 from django.db.models import QuerySet
 from django.http import QueryDict
 from django.test import TestCase
+from netbox.models import NetBoxModel
 
 from netbox_host.choices import FileFormatChoices, PackageManagerChoices
 from netbox_host.filtersets import FILTERSETS
@@ -34,7 +35,7 @@ class FilterSetTest(TestCase):
         HostPackage.objects.create(virtual_machine=cls.vm, name="samba")
         HostPackage.objects.create(virtual_machine=cls.vm, name="wsdd2", group="discovery")
 
-    def _qs(self, model: type, params: dict[str, Any] | QueryDict) -> QuerySet[Any]:
+    def _qs(self, model: type[NetBoxModel], params: dict[str, Any] | QueryDict) -> QuerySet[Any]:
         return FILTERSETS[model](params, model.objects.all()).qs
 
     def test_host_filters_by_id_and_name(self) -> None:

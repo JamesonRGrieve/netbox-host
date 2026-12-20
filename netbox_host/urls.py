@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from importlib import import_module
 
-from django.urls import include, path
+from django.urls import URLPattern, URLResolver, include, path
 from utilities.urls import get_model_urls
 
 from .spec import SPECS
 
 import_module("netbox_host.views")  # registers the model views
 
-urlpatterns = []
+urlpatterns: list[URLPattern | URLResolver] = []
 for _spec in SPECS:
     name = _spec.model._meta.model_name
     urlpatterns += [

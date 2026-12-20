@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-import operator
 from functools import reduce
 from typing import Any
 
@@ -52,7 +51,7 @@ def _build(spec: ModelSpec) -> type[NetBoxModelFilterSet]:
         del self, name
         if not value.strip():
             return queryset
-        return queryset.filter(reduce(operator.or_, (Q(**{f"{f}__icontains": value}) for f in search_fields)))
+        return queryset.filter(reduce(lambda a, b: a | b, [Q(**{f"{f}__icontains": value}) for f in search_fields]))
 
     attrs["search"] = search
     attrs["Meta"] = type("Meta", (), {"model": spec.model, "fields": ("id", *plain)})

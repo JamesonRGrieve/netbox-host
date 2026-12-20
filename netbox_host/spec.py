@@ -84,7 +84,7 @@ SPECS: tuple[ModelSpec, ...] = (
 )
 
 #: Foreign keys to other plugin models, by field name: the model they point at.
-PLUGIN_FKS: dict[str, type] = {
+PLUGIN_FKS: dict[str, type[NetBoxModel]] = {
     "primary_group": models.HostGroup,
     "groups": models.HostGroup,
     "file": models.HostFile,
