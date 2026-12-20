@@ -8,6 +8,7 @@ from django.db.models import QuerySet
 from django.http import QueryDict
 from django.test import TestCase
 from netbox.models import NetBoxModel
+from netbox_services.orm import manager
 
 from netbox_host.choices import FileFormatChoices, PackageManagerChoices
 from netbox_host.filtersets import FILTERSETS
@@ -60,6 +61,13 @@ class FilterSetTest(TestCase):
     def test_search_matches_the_spec_fields(self) -> None:
         self.assertEqual(self._qs(HostDirectory, {"q": "roms"}).count(), 1)
         self.assertEqual(self._qs(HostFileEntry, {"q": "ZEPHYREX"}).count(), 1)
+
+    def test_search_ignores_a_blank_value(self) -> None:
+        # The form field strips a blank q before the filter runs, so the method itself is called directly.
+        queryset = manager(HostDirectory).all()
+        filterset = FILTERSETS[HostDirectory]({}, queryset)
+        search = vars(FILTERSETS[HostDirectory])["search"]
+        self.assertEqual(search(filterset, queryset, "q", "   ").count(), 3)
 
     def test_plugin_fk_filters(self) -> None:
         self.assertEqual(self._qs(HostFileEntry, {"file_id": [self.file.pk]}).count(), 1)

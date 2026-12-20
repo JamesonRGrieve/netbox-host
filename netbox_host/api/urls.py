@@ -6,7 +6,7 @@ from .views import VIEWSETS
 
 app_name = "netbox_host"
 
-router = NetBoxRouter()
+router: NetBoxRouter = NetBoxRouter()
 for _spec in SPECS:
     router.register(_spec.slug, VIEWSETS[_spec.model])
 

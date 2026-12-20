@@ -10,7 +10,7 @@ import_module("netbox_host.views")  # registers the model views
 
 urlpatterns: list[URLPattern | URLResolver] = []
 for _spec in SPECS:
-    name = _spec.model._meta.model_name
+    name: str | None = _spec.model._meta.model_name
     urlpatterns += [
         path(f"{_spec.slug}/", include(get_model_urls("netbox_host", name, detail=False))),
         path(f"{_spec.slug}/<int:pk>/", include(get_model_urls("netbox_host", name))),

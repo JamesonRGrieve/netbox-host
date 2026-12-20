@@ -3,7 +3,7 @@ from netbox.plugins import PluginMenu, PluginMenuButton, PluginMenuItem
 
 from .spec import SPECS
 
-menu = PluginMenu(
+menu: PluginMenu = PluginMenu(
     label="Host",
     icon_class="mdi mdi-server",
     groups=(

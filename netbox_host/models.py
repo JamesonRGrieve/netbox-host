@@ -16,6 +16,10 @@ exactly one is set, so the pipeline reads "everything declared on host X" with o
 Owners and groups are names, not FKs: many are created by packages (``www-data``), not declared.
 """
 
+from __future__ import annotations
+
+from typing import ClassVar
+
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
@@ -40,21 +44,25 @@ PATH_MAX = 1024
 class HostGroup(HostScopedModel):
     device_id: int | None
     virtual_machine_id: int | None
-    name = models.CharField(max_length=NAME_MAX)
-    gid = models.PositiveIntegerField(null=True, blank=True, help_text="Empty lets the OS allocate one.")
-    system = models.BooleanField(default=False, help_text="A system group (groupadd --system).")
-    privileges = ArrayField(
+    name: models.CharField[str] = models.CharField(max_length=NAME_MAX)
+    gid: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Empty lets the OS allocate one."
+    )
+    system: models.BooleanField[bool] = models.BooleanField(
+        default=False, help_text="A system group (groupadd --system)."
+    )
+    privileges: ArrayField[list[str]] = ArrayField(
         models.CharField(max_length=128),
         blank=True,
         default=list,
         help_text="An appliance's privilege ids for the group's members (OPNsense: page-all, user-config-readonly).",
     )
-    description = models.CharField(max_length=200, blank=True)
+    description: models.CharField[str] = models.CharField(max_length=200, blank=True)
 
     class Meta(HostScopedModel.Meta):
-        ordering = ("device", "virtual_machine", "name")
+        ordering: ClassVar[tuple[str, ...]] = ("device", "virtual_machine", "name")
         verbose_name = "Host Group"
-        constraints = host_constraints("netbox_host", "hostgroup", "name")
+        constraints: ClassVar[list[models.BaseConstraint]] = host_constraints("netbox_host", "hostgroup", "name")
 
     def __str__(self) -> str:
         return f"{self.host}: {self.name}"
@@ -63,9 +71,11 @@ class HostGroup(HostScopedModel):
 class HostUser(HostScopedModel):
     device_id: int | None
     virtual_machine_id: int | None
-    name = models.CharField(max_length=NAME_MAX)
-    uid = models.PositiveIntegerField(null=True, blank=True, help_text="Empty lets the OS allocate one.")
-    primary_group = models.ForeignKey(
+    name: models.CharField[str] = models.CharField(max_length=NAME_MAX)
+    uid: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Empty lets the OS allocate one."
+    )
+    primary_group: models.ForeignKey[HostGroup | None] = models.ForeignKey(
         HostGroup,
         on_delete=models.PROTECT,
         null=True,
@@ -73,23 +83,29 @@ class HostUser(HostScopedModel):
         related_name="primary_members",
         help_text="Empty uses the user's own same-named group.",
     )
-    groups = models.ManyToManyField(HostGroup, blank=True, related_name="members")
-    home = models.CharField(max_length=PATH_MAX, blank=True, validators=[PATH_VALIDATOR])
-    shell = models.CharField(max_length=PATH_MAX, blank=True, validators=[PATH_VALIDATOR])
-    system = models.BooleanField(default=False, help_text="A system account (useradd --system).")
-    create_home = models.BooleanField(default=False)
-    enabled = models.BooleanField(default=True, help_text="Off locks the account without removing it.")
-    api_key = models.BooleanField(
+    groups: models.ManyToManyField[HostGroup, models.Model] = models.ManyToManyField(
+        HostGroup, blank=True, related_name="members"
+    )
+    home: models.CharField[str] = models.CharField(max_length=PATH_MAX, blank=True, validators=[PATH_VALIDATOR])
+    shell: models.CharField[str] = models.CharField(max_length=PATH_MAX, blank=True, validators=[PATH_VALIDATOR])
+    system: models.BooleanField[bool] = models.BooleanField(
+        default=False, help_text="A system account (useradd --system)."
+    )
+    create_home: models.BooleanField[bool] = models.BooleanField(default=False)
+    enabled: models.BooleanField[bool] = models.BooleanField(
+        default=True, help_text="Off locks the account without removing it."
+    )
+    api_key: models.BooleanField[bool] = models.BooleanField(
         default=False,
         help_text="The pipeline mints this account one API key and files it at the user's SecretReference "
         "(netbox-services). The key is never stored in NetBox.",
     )
-    description = models.CharField(max_length=200, blank=True)
+    description: models.CharField[str] = models.CharField(max_length=200, blank=True)
 
     class Meta(HostScopedModel.Meta):
-        ordering = ("device", "virtual_machine", "name")
+        ordering: ClassVar[tuple[str, ...]] = ("device", "virtual_machine", "name")
         verbose_name = "Host User"
-        constraints = host_constraints("netbox_host", "hostuser", "name")
+        constraints: ClassVar[list[models.BaseConstraint]] = host_constraints("netbox_host", "hostuser", "name")
 
     def __str__(self) -> str:
         return f"{self.host}: {self.name}"
@@ -117,47 +133,49 @@ class _OwnedPath(HostScopedModel):
 
 
 class HostDirectory(_OwnedPath):
-    mode = models.CharField(max_length=4, default="0755", validators=[MODE_VALIDATOR])
+    mode: models.CharField[str] = models.CharField(max_length=4, default="0755", validators=[MODE_VALIDATOR])
 
     class Meta(_OwnedPath.Meta):
-        ordering = ("device", "virtual_machine", "path")
+        ordering: ClassVar[tuple[str, ...]] = ("device", "virtual_machine", "path")
         verbose_name = "Host Directory"
         verbose_name_plural = "Host Directories"
-        constraints = host_constraints("netbox_host", "hostdirectory", "path")
+        constraints: ClassVar[list[models.BaseConstraint]] = host_constraints("netbox_host", "hostdirectory", "path")
 
 
 class HostSymlink(_OwnedPath):
-    target = models.CharField(
+    target: models.CharField[str] = models.CharField(
         max_length=PATH_MAX,
         help_text="What the link points at; may be relative to the link's directory.",
     )
 
     class Meta(_OwnedPath.Meta):
-        ordering = ("device", "virtual_machine", "path")
+        ordering: ClassVar[tuple[str, ...]] = ("device", "virtual_machine", "path")
         verbose_name = "Host Symlink"
-        constraints = host_constraints("netbox_host", "hostsymlink", "path")
+        constraints: ClassVar[list[models.BaseConstraint]] = host_constraints("netbox_host", "hostsymlink", "path")
 
 
 class HostFile(_OwnedPath):
-    mode = models.CharField(max_length=4, default="0644", validators=[MODE_VALIDATOR])
-    format = models.CharField(max_length=16, choices=FileFormatChoices)
-    separator = models.CharField(
+    mode: models.CharField[str] = models.CharField(max_length=4, default="0644", validators=[MODE_VALIDATOR])
+    format: models.CharField[str] = models.CharField(max_length=16, choices=FileFormatChoices)
+    separator: models.CharField[str] = models.CharField(
         max_length=8,
         blank=True,
         help_text="Key/value separator for the key_value format (e.g. ' = ' or ' ').",
     )
-    indent = models.CharField(
+    indent: models.CharField[str] = models.CharField(
         max_length=16,
         blank=True,
         help_text="Leading whitespace for key entries inside a section (ini/systemd).",
     )
-    header = models.CharField(max_length=255, blank=True, help_text="A comment line written at the top.")
-    description = models.CharField(max_length=255, blank=True)
+    header: models.CharField[str] = models.CharField(
+        max_length=255, blank=True, help_text="A comment line written at the top."
+    )
+    description: models.CharField[str] = models.CharField(max_length=255, blank=True)
 
     class Meta(_OwnedPath.Meta):
-        ordering = ("device", "virtual_machine", "path")
+        ordering: ClassVar[tuple[str, ...]] = ("device", "virtual_machine", "path")
         verbose_name = "Host File"
-        constraints = host_constraints("netbox_host", "hostfile", "path")
+        constraints: ClassVar[list[models.BaseConstraint]] = host_constraints("netbox_host", "hostfile", "path")
 
     def clean(self) -> None:
         super().clean()
@@ -169,22 +187,24 @@ class HostFileEntry(NetBoxModel):
     """One ordered line of a managed file. ``position`` orders the file; a key may repeat (systemd
     ``ExecStartPre``, rsync ``exclude``), so the unique identity is the position, not the key."""
 
-    file = models.ForeignKey(HostFile, on_delete=models.CASCADE, related_name="entries")
-    position = models.PositiveIntegerField()
-    section = models.CharField(max_length=255, blank=True, help_text="INI/systemd section; empty for flat formats.")
-    key = models.CharField(max_length=255, blank=True, help_text="Empty for the lines format.")
-    value = models.TextField(blank=True)
-    openbao_path = models.CharField(
+    file: models.ForeignKey[HostFile] = models.ForeignKey(HostFile, on_delete=models.CASCADE, related_name="entries")
+    position: models.PositiveIntegerField[int] = models.PositiveIntegerField()
+    section: models.CharField[str] = models.CharField(
+        max_length=255, blank=True, help_text="INI/systemd section; empty for flat formats."
+    )
+    key: models.CharField[str] = models.CharField(max_length=255, blank=True, help_text="Empty for the lines format.")
+    value: models.TextField[str] = models.TextField(blank=True)
+    openbao_path: models.CharField[str] = models.CharField(
         max_length=255,
         blank=True,
         help_text="Secret value: the OpenBao path#key the provider resolves. Never store the secret in value.",
     )
 
     class Meta(NetBoxModel.Meta):
-        ordering = ("file", "position")
+        ordering: ClassVar[tuple[str, ...]] = ("file", "position")
         verbose_name = "Host File Entry"
         verbose_name_plural = "Host File Entries"
-        constraints = (
+        constraints: ClassVar[tuple[models.BaseConstraint, ...]] = (
             models.UniqueConstraint(fields=["file", "position"], name="netbox_host_hostfileentry_unique_position"),
         )
 
@@ -203,8 +223,10 @@ class HostFileEntry(NetBoxModel):
 
 
 class HostSystemdUnit(HostScopedModel):
-    name = models.CharField(max_length=255, help_text="The unit name, e.g. rsyncd-wp-omg.service.")
-    file = models.OneToOneField(
+    name: models.CharField[str] = models.CharField(
+        max_length=255, help_text="The unit name, e.g. rsyncd-wp-omg.service."
+    )
+    file: models.OneToOneField[HostFile | None] = models.OneToOneField(
         HostFile,
         on_delete=models.PROTECT,
         null=True,
@@ -212,14 +234,14 @@ class HostSystemdUnit(HostScopedModel):
         related_name="systemd_unit",
         help_text="The unit definition; empty for a unit a package ships.",
     )
-    enabled = models.BooleanField(default=True)
-    started = models.BooleanField(default=True)
-    restart_on_change = models.BooleanField(default=True)
+    enabled: models.BooleanField[bool] = models.BooleanField(default=True)
+    started: models.BooleanField[bool] = models.BooleanField(default=True)
+    restart_on_change: models.BooleanField[bool] = models.BooleanField(default=True)
 
     class Meta(HostScopedModel.Meta):
-        ordering = ("device", "virtual_machine", "name")
+        ordering: ClassVar[tuple[str, ...]] = ("device", "virtual_machine", "name")
         verbose_name = "Host systemd Unit"
-        constraints = host_constraints("netbox_host", "hostsystemdunit", "name")
+        constraints: ClassVar[list[models.BaseConstraint]] = host_constraints("netbox_host", "hostsystemdunit", "name")
 
     def __str__(self) -> str:
         return f"{self.host}: {self.name}"
@@ -232,11 +254,17 @@ class HostSystemdUnit(HostScopedModel):
 
 
 class HostPackage(HostScopedModel):
-    manager = models.CharField(max_length=8, choices=PackageManagerChoices, default=PackageManagerChoices.APT)
-    name = models.CharField(max_length=255)
-    version = models.CharField(max_length=128, blank=True, help_text="Empty accepts any version.")
-    state = models.CharField(max_length=8, choices=PackageStateChoices, default=PackageStateChoices.PRESENT)
-    group = models.CharField(
+    manager: models.CharField[str] = models.CharField(
+        max_length=8, choices=PackageManagerChoices, default=PackageManagerChoices.APT
+    )
+    name: models.CharField[str] = models.CharField(max_length=255)
+    version: models.CharField[str] = models.CharField(
+        max_length=128, blank=True, help_text="Empty accepts any version."
+    )
+    state: models.CharField[str] = models.CharField(
+        max_length=8, choices=PackageStateChoices, default=PackageStateChoices.PRESENT
+    )
+    group: models.CharField[str] = models.CharField(
         max_length=64,
         blank=True,
         help_text=(
@@ -246,9 +274,11 @@ class HostPackage(HostScopedModel):
     )
 
     class Meta(HostScopedModel.Meta):
-        ordering = ("device", "virtual_machine", "manager", "name")
+        ordering: ClassVar[tuple[str, ...]] = ("device", "virtual_machine", "manager", "name")
         verbose_name = "Host Package"
-        constraints = host_constraints("netbox_host", "hostpackage", "manager", "name")
+        constraints: ClassVar[list[models.BaseConstraint]] = host_constraints(
+            "netbox_host", "hostpackage", "manager", "name"
+        )
 
     def __str__(self) -> str:
         return f"{self.host}: {self.manager}:{self.name}"
@@ -259,12 +289,14 @@ class HostSourceCheckout(HostScopedModel):
     in-house OPNsense plugin no package repository carries. Typed home of the device custom field
     ``opnsense_source_plugins``; a service the code runs is a native ``ipam.Service`` on the same host."""
 
-    name = models.CharField(
+    name: models.CharField[str] = models.CharField(
         max_length=NAME_MAX, help_text="The checkout's name on its host (OPNsense: the configd service)."
     )
-    repository = models.CharField(max_length=255, validators=[REPOSITORY_VALIDATOR])
-    ref = models.CharField(max_length=128, default="main", help_text="The branch or tag the host fetches.")
-    subdirectory = models.CharField(
+    repository: models.CharField[str] = models.CharField(max_length=255, validators=[REPOSITORY_VALIDATOR])
+    ref: models.CharField[str] = models.CharField(
+        max_length=128, default="main", help_text="The branch or tag the host fetches."
+    )
+    subdirectory: models.CharField[str] = models.CharField(
         max_length=255,
         blank=True,
         validators=[SUBDIRECTORY_VALIDATOR],
@@ -272,9 +304,11 @@ class HostSourceCheckout(HostScopedModel):
     )
 
     class Meta(HostScopedModel.Meta):
-        ordering = ("device", "virtual_machine", "name")
+        ordering: ClassVar[tuple[str, ...]] = ("device", "virtual_machine", "name")
         verbose_name = "Host Source Checkout"
-        constraints = host_constraints("netbox_host", "hostsourcecheckout", "name")
+        constraints: ClassVar[list[models.BaseConstraint]] = host_constraints(
+            "netbox_host", "hostsourcecheckout", "name"
+        )
 
     def __str__(self) -> str:
         return f"{self.host}: {self.name} ({self.repository}@{self.ref})"

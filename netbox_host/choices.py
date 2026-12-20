@@ -1,4 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+from collections.abc import Sequence
+from typing import Any, ClassVar
+
 from utilities.choices import ChoiceSet
 
 
@@ -11,7 +14,7 @@ class FileFormatChoices(ChoiceSet):
     SYSTEMD = "systemd"
     LINES = "lines"
 
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (INI, "INI ([section] key = value)"),
         (ENV, "Environment (KEY=value)"),
         (KEY_VALUE, "Key/value (key value, with the file's separator)"),
@@ -27,7 +30,7 @@ class PackageManagerChoices(ChoiceSet):
     NPM = "npm"
     PKG = "pkg"
 
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (APT, "apt"),
         (UV, "uv"),
         (PNPM, "pnpm"),
@@ -40,7 +43,7 @@ class PackageStateChoices(ChoiceSet):
     PRESENT = "present"
     ABSENT = "absent"
 
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (PRESENT, "Present", "green"),
         (ABSENT, "Absent", "red"),
     )
