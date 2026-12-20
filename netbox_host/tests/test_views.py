@@ -7,6 +7,7 @@ from importlib import import_module
 from typing import Any
 
 from django.test import TestCase
+from django.urls import reverse
 from netbox_services.orm import manager
 
 from netbox_host.models import (
@@ -20,9 +21,6 @@ from netbox_host.models import (
     HostSystemdUnit,
     HostUser,
 )
-
-_django_urls: Any = import_module("django.urls")
-_reverse: Any = _django_urls.reverse
 
 
 class HostViewsTest(TestCase):
@@ -62,7 +60,7 @@ class HostViewsTest(TestCase):
 
     def test_privileges_are_joined_in_the_list_and_on_the_page(self) -> None:
         group = self.objects["hostgroup"]
-        for url in (group.get_absolute_url(), _reverse("plugins:netbox_host:hostgroup_list")):
+        for url in (group.get_absolute_url(), reverse("plugins:netbox_host:hostgroup_list")):
             with self.subTest(url=url):
                 self.assertContains(self.client.get(url), "page-all, page-status")
 
@@ -90,6 +88,6 @@ class HostViewsTest(TestCase):
                 (f"plugins:netbox_host:{name}_delete", {"pk": obj.pk}),
             ):
                 with self.subTest(route=route):
-                    resp = self.client.get(_reverse(route, kwargs=kwargs))
+                    resp = self.client.get(reverse(route, kwargs=kwargs))
                     expected = (200, 302) if route.endswith("_delete") else (200,)
                     self.assertIn(resp.status_code, expected)

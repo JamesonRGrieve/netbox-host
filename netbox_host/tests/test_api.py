@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """REST API CRUD tests (real DB + real API client, no mocks), one test class per model."""
 
+from __future__ import annotations
+
 from typing import Any, ClassVar
 
 from django.db.models import Model
@@ -26,7 +28,7 @@ from .utils import make_device, make_vm
 class _PluginAPI:
     """Plugin API views live under the `plugins-api:` namespace. A plain mixin, not a TestCase."""
 
-    view_namespace = "plugins-api:netbox_host"
+    view_namespace: ClassVar[str] = "plugins-api:netbox_host"
 
 
 class HostGroupAPITest(

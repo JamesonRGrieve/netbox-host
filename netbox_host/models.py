@@ -121,9 +121,9 @@ class HostUser(HostScopedModel):
 
 
 class _OwnedPath(HostScopedModel):
-    path = models.CharField(max_length=PATH_MAX, validators=[PATH_VALIDATOR])
-    owner = models.CharField(max_length=NAME_MAX, default="root")
-    group = models.CharField(max_length=NAME_MAX, default="root")
+    path: models.CharField[str] = models.CharField(max_length=PATH_MAX, validators=[PATH_VALIDATOR])
+    owner: models.CharField[str] = models.CharField(max_length=NAME_MAX, default="root")
+    group: models.CharField[str] = models.CharField(max_length=NAME_MAX, default="root")
 
     class Meta(HostScopedModel.Meta):
         abstract = True
