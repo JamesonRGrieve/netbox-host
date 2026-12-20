@@ -38,6 +38,8 @@ PATH_MAX = 1024
 
 
 class HostGroup(HostScopedModel):
+    device_id: int | None
+    virtual_machine_id: int | None
     name = models.CharField(max_length=NAME_MAX)
     gid = models.PositiveIntegerField(null=True, blank=True, help_text="Empty lets the OS allocate one.")
     system = models.BooleanField(default=False, help_text="A system group (groupadd --system).")
@@ -49,7 +51,7 @@ class HostGroup(HostScopedModel):
     )
     description = models.CharField(max_length=200, blank=True)
 
-    class Meta:
+    class Meta(HostScopedModel.Meta):
         ordering = ("device", "virtual_machine", "name")
         verbose_name = "Host Group"
         constraints = host_constraints("netbox_host", "hostgroup", "name")
@@ -59,6 +61,8 @@ class HostGroup(HostScopedModel):
 
 
 class HostUser(HostScopedModel):
+    device_id: int | None
+    virtual_machine_id: int | None
     name = models.CharField(max_length=NAME_MAX)
     uid = models.PositiveIntegerField(null=True, blank=True, help_text="Empty lets the OS allocate one.")
     primary_group = models.ForeignKey(
@@ -82,7 +86,7 @@ class HostUser(HostScopedModel):
     )
     description = models.CharField(max_length=200, blank=True)
 
-    class Meta:
+    class Meta(HostScopedModel.Meta):
         ordering = ("device", "virtual_machine", "name")
         verbose_name = "Host User"
         constraints = host_constraints("netbox_host", "hostuser", "name")
@@ -92,7 +96,8 @@ class HostUser(HostScopedModel):
 
     def clean(self) -> None:
         super().clean()
-        if self.primary_group_id and (self.primary_group.device_id, self.primary_group.virtual_machine_id) != (
+        group = self.primary_group
+        if group is not None and (group.device_id, group.virtual_machine_id) != (
             self.device_id,
             self.virtual_machine_id,
         ):
@@ -104,7 +109,7 @@ class _OwnedPath(HostScopedModel):
     owner = models.CharField(max_length=NAME_MAX, default="root")
     group = models.CharField(max_length=NAME_MAX, default="root")
 
-    class Meta:
+    class Meta(HostScopedModel.Meta):
         abstract = True
 
     def __str__(self) -> str:
@@ -114,7 +119,7 @@ class _OwnedPath(HostScopedModel):
 class HostDirectory(_OwnedPath):
     mode = models.CharField(max_length=4, default="0755", validators=[MODE_VALIDATOR])
 
-    class Meta:
+    class Meta(_OwnedPath.Meta):
         ordering = ("device", "virtual_machine", "path")
         verbose_name = "Host Directory"
         verbose_name_plural = "Host Directories"
@@ -127,7 +132,7 @@ class HostSymlink(_OwnedPath):
         help_text="What the link points at; may be relative to the link's directory.",
     )
 
-    class Meta:
+    class Meta(_OwnedPath.Meta):
         ordering = ("device", "virtual_machine", "path")
         verbose_name = "Host Symlink"
         constraints = host_constraints("netbox_host", "hostsymlink", "path")
@@ -149,7 +154,7 @@ class HostFile(_OwnedPath):
     header = models.CharField(max_length=255, blank=True, help_text="A comment line written at the top.")
     description = models.CharField(max_length=255, blank=True)
 
-    class Meta:
+    class Meta(_OwnedPath.Meta):
         ordering = ("device", "virtual_machine", "path")
         verbose_name = "Host File"
         constraints = host_constraints("netbox_host", "hostfile", "path")
@@ -175,7 +180,7 @@ class HostFileEntry(NetBoxModel):
         help_text="Secret value: the OpenBao path#key the provider resolves. Never store the secret in value.",
     )
 
-    class Meta:
+    class Meta(NetBoxModel.Meta):
         ordering = ("file", "position")
         verbose_name = "Host File Entry"
         verbose_name_plural = "Host File Entries"
@@ -211,7 +216,7 @@ class HostSystemdUnit(HostScopedModel):
     started = models.BooleanField(default=True)
     restart_on_change = models.BooleanField(default=True)
 
-    class Meta:
+    class Meta(HostScopedModel.Meta):
         ordering = ("device", "virtual_machine", "name")
         verbose_name = "Host systemd Unit"
         constraints = host_constraints("netbox_host", "hostsystemdunit", "name")
@@ -221,7 +226,8 @@ class HostSystemdUnit(HostScopedModel):
 
     def clean(self) -> None:
         super().clean()
-        if self.file_id and self.file.format != FileFormatChoices.SYSTEMD:
+        file = self.file
+        if file is not None and file.format != FileFormatChoices.SYSTEMD:
             raise ValidationError({"file": "A unit's definition file uses the systemd format."})
 
 
@@ -239,7 +245,7 @@ class HostPackage(HostScopedModel):
         ),
     )
 
-    class Meta:
+    class Meta(HostScopedModel.Meta):
         ordering = ("device", "virtual_machine", "manager", "name")
         verbose_name = "Host Package"
         constraints = host_constraints("netbox_host", "hostpackage", "manager", "name")
@@ -265,7 +271,7 @@ class HostSourceCheckout(HostScopedModel):
         help_text="The part of the repository the install uses (OPNsense: scripts/OPNsense/<subdirectory>).",
     )
 
-    class Meta:
+    class Meta(HostScopedModel.Meta):
         ordering = ("device", "virtual_machine", "name")
         verbose_name = "Host Source Checkout"
         constraints = host_constraints("netbox_host", "hostsourcecheckout", "name")

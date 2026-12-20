@@ -5,12 +5,14 @@ field is declared once. ``fields`` are the model's own editable fields in displa
 
 from dataclasses import dataclass
 
+from netbox.models import NetBoxModel
+
 from . import models
 
 
 @dataclass(frozen=True)
 class ModelSpec:
-    model: type
+    model: type[NetBoxModel]
     slug: str
     fields: tuple[str, ...]
     brief: tuple[str, ...]
