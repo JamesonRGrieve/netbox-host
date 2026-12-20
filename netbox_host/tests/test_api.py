@@ -44,7 +44,7 @@ class HostGroupAPITest(*_CRUD):
     bulk_update_data: ClassVar[dict[str, object]] = {"system": True}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         vm = make_vm("api-vm")
         manager(HostGroup).bulk_create([HostGroup(virtual_machine=vm, name=n) for n in ("a", "b", "c")])
         cls.create_data = [
@@ -61,7 +61,7 @@ class HostUserAPITest(*_CRUD):
     bulk_update_data: ClassVar[dict[str, object]] = {"shell": "/bin/bash"}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         vm = make_vm("api-vm")
         group = manager(HostGroup).create(virtual_machine=vm, name="media")
         manager(HostUser).bulk_create([HostUser(virtual_machine=vm, name=n) for n in ("a", "b", "c")])
@@ -79,7 +79,7 @@ class HostDirectoryAPITest(*_CRUD):
     bulk_update_data: ClassVar[dict[str, object]] = {"mode": "0750"}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         vm = make_vm("api-vm")
         manager(HostDirectory).bulk_create([HostDirectory(virtual_machine=vm, path=f"/srv/{n}") for n in "abc"])
         cls.create_data = [
@@ -95,7 +95,7 @@ class HostSymlinkAPITest(*_CRUD):
     bulk_update_data: ClassVar[dict[str, object]] = {"owner": "samba"}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         vm = make_vm("api-vm")
         manager(HostSymlink).bulk_create([HostSymlink(virtual_machine=vm, path=f"/l/{n}", target="t") for n in "abc"])
         cls.create_data = [
@@ -111,7 +111,7 @@ class HostFileAPITest(*_CRUD):
     bulk_update_data: ClassVar[dict[str, object]] = {"description": "managed"}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         vm = make_vm("api-vm")
         manager(HostFile).bulk_create(
             [HostFile(virtual_machine=vm, path=f"/etc/{n}.env", format=FileFormatChoices.ENV) for n in "abc"]
@@ -129,7 +129,7 @@ class HostFileEntryAPITest(*_CRUD):
     bulk_update_data: ClassVar[dict[str, object]] = {"section": "global"}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         vm = make_vm("api-vm")
         f = manager(HostFile).create(virtual_machine=vm, path="/etc/samba/smb.conf", format=FileFormatChoices.INI)
         manager(HostFileEntry).bulk_create([HostFileEntry(file=f, position=p, key="k", value="v") for p in (1, 2, 3)])
@@ -146,7 +146,7 @@ class HostSystemdUnitAPITest(*_CRUD):
     bulk_update_data: ClassVar[dict[str, object]] = {"started": False}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         vm = make_vm("api-vm")
         unit_file = manager(HostFile).create(
             virtual_machine=vm,
@@ -167,7 +167,7 @@ class HostPackageAPITest(*_CRUD):
     bulk_update_data: ClassVar[dict[str, object]] = {"version": "4.19"}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         vm = make_vm("api-vm")
         edge = make_device("api-edge")
         manager(HostPackage).bulk_create([HostPackage(virtual_machine=vm, name=n) for n in ("a", "b", "c")])
@@ -209,7 +209,7 @@ class WhitespaceRoundTripTest(_PluginAPI, APIViewTestCases.CreateObjectViewTestC
     brief_fields: ClassVar[list[str]] = ["device", "display", "format", "id", "path", "url", "virtual_machine"]
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         vm = make_vm("ws-vm")
         cls.create_data = [
             {"virtual_machine": vm.pk, "path": "/etc/a.conf", "format": "ini", "indent": "   ", "separator": " = "},
@@ -217,7 +217,7 @@ class WhitespaceRoundTripTest(_PluginAPI, APIViewTestCases.CreateObjectViewTestC
             {"virtual_machine": vm.pk, "path": "/etc/c.conf", "format": "ini", "indent": "\t"},
         ]
 
-    def test_whitespace_is_stored_verbatim(self):
+    def test_whitespace_is_stored_verbatim(self) -> None:
         self.test_create_object()
         stored = manager(HostFile).get(path="/etc/a.conf")
         self.assertEqual((stored.indent, stored.separator), ("   ", " = "))

@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import operator
 from functools import reduce
+from typing import Any
 
 import django_filters
 from dcim.models import Device
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from netbox.filtersets import NetBoxModelFilterSet
 from virtualization.models import VirtualMachine
 
@@ -14,9 +15,9 @@ from .spec import PLUGIN_FKS, SPECS, ModelSpec
 FILTERSETS: dict[type, type[NetBoxModelFilterSet]] = {}
 
 
-def _fk_filters(field: str, queryset, natural: str | None) -> dict[str, django_filters.Filter]:
+def _fk_filters(field: str, queryset: QuerySet[Any], natural: str | None) -> dict[str, django_filters.Filter]:
     """NetBox's `<fk>_id` (by PK) plus `<fk>` (by natural key) pair; django-filter derives neither."""
-    filters = {
+    filters: dict[str, django_filters.Filter] = {
         f"{field}_id": django_filters.ModelMultipleChoiceFilter(field_name=field, queryset=queryset),
     }
     if natural:
@@ -35,7 +36,7 @@ _UNFILTERED = frozenset({"TextField", "ArrayField"})
 
 def _build(spec: ModelSpec) -> type[NetBoxModelFilterSet]:
     attrs: dict[str, object] = {}
-    plain = []
+    plain: list[str] = []
     if spec.host_scoped:
         attrs.update(_fk_filters("device", Device.objects.all(), "name"))
         attrs.update(_fk_filters("virtual_machine", VirtualMachine.objects.all(), "name"))
@@ -47,7 +48,8 @@ def _build(spec: ModelSpec) -> type[NetBoxModelFilterSet]:
 
     search_fields = spec.search
 
-    def search(self, queryset, name, value):
+    def search(self: object, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
+        del self, name
         if not value.strip():
             return queryset
         return queryset.filter(reduce(operator.or_, (Q(**{f"{f}__icontains": value}) for f in search_fields)))

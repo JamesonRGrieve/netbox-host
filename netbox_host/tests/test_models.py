@@ -28,44 +28,44 @@ from .utils import make_device, make_vm
 
 class HostScopeTest(TestCase):
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.vm = make_vm("prod-samba")
         cls.other_vm = make_vm("prod-other")
         cls.device = make_device("backup")
 
-    def test_exactly_one_host_is_enforced_by_the_database(self):
+    def test_exactly_one_host_is_enforced_by_the_database(self) -> None:
         with self.assertRaises(IntegrityError), transaction.atomic():
             manager(HostDirectory).create(path="/srv/a")
         with self.assertRaises(IntegrityError), transaction.atomic():
             manager(HostDirectory).create(path="/srv/a", device=self.device, virtual_machine=self.vm)
 
-    def test_clean_rejects_no_host_and_two_hosts(self):
+    def test_clean_rejects_no_host_and_two_hosts(self) -> None:
         with self.assertRaises(ValidationError):
             HostDirectory(path="/srv/a").full_clean()
         with self.assertRaises(ValidationError):
             HostDirectory(path="/srv/a", device=self.device, virtual_machine=self.vm).full_clean()
 
-    def test_path_is_unique_per_host_not_globally(self):
+    def test_path_is_unique_per_host_not_globally(self) -> None:
         manager(HostDirectory).create(virtual_machine=self.vm, path="/srv/samba")
         manager(HostDirectory).create(virtual_machine=self.other_vm, path="/srv/samba")
         manager(HostDirectory).create(device=self.device, path="/srv/samba")
         with self.assertRaises(IntegrityError), transaction.atomic():
             manager(HostDirectory).create(virtual_machine=self.vm, path="/srv/samba")
 
-    def test_host_property_returns_the_scoped_object(self):
+    def test_host_property_returns_the_scoped_object(self) -> None:
         on_vm = manager(HostSymlink).create(virtual_machine=self.vm, path="/a", target="b")
         on_device = manager(HostSymlink).create(device=self.device, path="/a", target="b")
         self.assertEqual(on_vm.host, self.vm)
         self.assertEqual(on_device.host, self.device)
 
-    def test_validators_reject_relative_paths_and_bad_modes(self):
+    def test_validators_reject_relative_paths_and_bad_modes(self) -> None:
         with self.assertRaises(ValidationError):
             HostDirectory(virtual_machine=self.vm, path="srv/samba").full_clean()
         with self.assertRaises(ValidationError):
             HostDirectory(virtual_machine=self.vm, path="/srv/samba", mode="0899").full_clean()
         HostDirectory(virtual_machine=self.vm, path="/srv/samba", mode="2775").full_clean()
 
-    def test_deleting_the_host_cascades(self):
+    def test_deleting_the_host_cascades(self) -> None:
         vm = make_vm("doomed")
         manager(HostPackage).create(virtual_machine=vm, name="samba")
         vm.delete()
@@ -74,11 +74,11 @@ class HostScopeTest(TestCase):
 
 class HostUserTest(TestCase):
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.vm = make_vm("prod-samba")
         cls.other_vm = make_vm("prod-other")
 
-    def test_user_with_groups_round_trips(self):
+    def test_user_with_groups_round_trips(self) -> None:
         primary = manager(HostGroup).create(virtual_machine=self.vm, name="samba", gid=1000)
         media = manager(HostGroup).create(virtual_machine=self.vm, name="media")
         user = manager(HostUser).create(virtual_machine=self.vm, name="samba", uid=1000, primary_group=primary)
@@ -103,12 +103,12 @@ class HostUserTest(TestCase):
         self.assertEqual((user.enabled, user.api_key), (True, False))
         self.assertEqual(group.privileges, [])
 
-    def test_primary_group_must_be_on_the_same_host(self):
+    def test_primary_group_must_be_on_the_same_host(self) -> None:
         foreign = manager(HostGroup).create(virtual_machine=self.other_vm, name="samba")
         with self.assertRaises(ValidationError):
             HostUser(virtual_machine=self.vm, name="samba", primary_group=foreign).full_clean()
 
-    def test_a_group_in_use_as_primary_cannot_be_deleted(self):
+    def test_a_group_in_use_as_primary_cannot_be_deleted(self) -> None:
         primary = manager(HostGroup).create(virtual_machine=self.vm, name="vr")
         manager(HostUser).create(virtual_machine=self.vm, name="vr", primary_group=primary)
         with self.assertRaises(ProtectedError), transaction.atomic():
@@ -117,10 +117,10 @@ class HostUserTest(TestCase):
 
 class HostFileTest(TestCase):
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.vm = make_vm("prod-wp-omg")
 
-    def test_entries_are_ordered_and_keys_may_repeat(self):
+    def test_entries_are_ordered_and_keys_may_repeat(self) -> None:
         f = manager(HostFile).create(
             virtual_machine=self.vm, path="/etc/rsyncd-wp-omg.conf", format=FileFormatChoices.INI
         )
@@ -130,13 +130,13 @@ class HostFileTest(TestCase):
         )
         self.assertEqual([e.value for e in f.entries.all()], ["wp-config.php", "cache"])
 
-    def test_position_is_unique_within_a_file(self):
+    def test_position_is_unique_within_a_file(self) -> None:
         f = manager(HostFile).create(virtual_machine=self.vm, path="/etc/x.conf", format=FileFormatChoices.ENV)
         manager(HostFileEntry).create(file=f, position=1, key="A", value="1")
         with self.assertRaises(IntegrityError), transaction.atomic():
             manager(HostFileEntry).create(file=f, position=1, key="B", value="2")
 
-    def test_key_value_format_needs_a_separator(self):
+    def test_key_value_format_needs_a_separator(self) -> None:
         with self.assertRaises(ValidationError):
             HostFile(virtual_machine=self.vm, path="/etc/x.conf", format=FileFormatChoices.KEY_VALUE).full_clean()
         HostFile(
@@ -146,7 +146,7 @@ class HostFileTest(TestCase):
             separator=" = ",
         ).full_clean()
 
-    def test_a_secret_entry_carries_a_path_never_a_value(self):
+    def test_a_secret_entry_carries_a_path_never_a_value(self) -> None:
         f = manager(HostFile).create(virtual_machine=self.vm, path="/etc/x.env", format=FileFormatChoices.ENV)
         with self.assertRaises(ValidationError):
             HostFileEntry(
@@ -160,7 +160,7 @@ class HostFileTest(TestCase):
             bad_url.full_clean()
         HostFileEntry(file=f, position=1, key="DB_PASSWORD", openbao_path="secret/x#pw").full_clean()
 
-    def test_deleting_a_file_deletes_its_entries(self):
+    def test_deleting_a_file_deletes_its_entries(self) -> None:
         f = manager(HostFile).create(virtual_machine=self.vm, path="/etc/y.env", format=FileFormatChoices.ENV)
         manager(HostFileEntry).create(file=f, position=1, key="A", value="1")
         f.delete()
@@ -169,18 +169,18 @@ class HostFileTest(TestCase):
 
 class HostSystemdUnitTest(TestCase):
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.vm = make_vm("prod-wp-omg")
 
-    def test_unit_definition_must_be_a_systemd_file(self):
+    def test_unit_definition_must_be_a_systemd_file(self) -> None:
         env = manager(HostFile).create(virtual_machine=self.vm, path="/etc/x.env", format=FileFormatChoices.ENV)
         with self.assertRaises(ValidationError):
             HostSystemdUnit(virtual_machine=self.vm, name="x.service", file=env).full_clean()
 
-    def test_package_shipped_unit_has_no_file(self):
+    def test_package_shipped_unit_has_no_file(self) -> None:
         HostSystemdUnit(virtual_machine=self.vm, name="smbd.service").full_clean()
 
-    def test_a_unit_protects_its_definition_file(self):
+    def test_a_unit_protects_its_definition_file(self) -> None:
         f = manager(HostFile).create(
             virtual_machine=self.vm,
             path="/etc/systemd/system/rsyncd.service",
@@ -192,14 +192,14 @@ class HostSystemdUnitTest(TestCase):
 
 
 class HostPackageTest(TestCase):
-    def test_name_is_unique_per_manager_per_host(self):
+    def test_name_is_unique_per_manager_per_host(self) -> None:
         vm = make_vm("prod-penguin")
         manager(HostPackage).create(virtual_machine=vm, manager=PackageManagerChoices.APT, name="git")
         manager(HostPackage).create(virtual_machine=vm, manager=PackageManagerChoices.UV, name="git")
         with self.assertRaises(IntegrityError), transaction.atomic():
             manager(HostPackage).create(virtual_machine=vm, manager=PackageManagerChoices.APT, name="git")
 
-    def test_group_defaults_empty_and_does_not_widen_uniqueness(self):
+    def test_group_defaults_empty_and_does_not_widen_uniqueness(self) -> None:
         vm = make_vm("prod-frappe")
         p = manager(HostPackage).create(virtual_machine=vm, name="mariadb-server", group="mariadb")
         self.assertEqual(manager(HostPackage).create(virtual_machine=vm, name="git").group, "")
@@ -208,7 +208,7 @@ class HostPackageTest(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             manager(HostPackage).create(virtual_machine=vm, name="mariadb-server", group="other")
 
-    def test_freebsd_pkg_manager_on_a_device(self):
+    def test_freebsd_pkg_manager_on_a_device(self) -> None:
         edge = make_device("edge-fw")
         p = HostPackage(device=edge, manager=PackageManagerChoices.PKG, name="os-haproxy")
         p.full_clean()

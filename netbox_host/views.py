@@ -38,7 +38,7 @@ def _register(spec: ModelSpec) -> None:
             return {"rows": rows}
 
     # (view name, base view, class attrs, register_model_view kwargs), as NetBox's own apps register them.
-    views = (
+    views: tuple[tuple[str, type, dict[str, Any], dict[str, Any]], ...] = (
         ("", ObjectView, {}, {}),
         (
             "list",
