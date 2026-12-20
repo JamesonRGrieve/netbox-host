@@ -6,6 +6,7 @@ from __future__ import annotations
 from importlib import import_module
 from typing import Any
 
+from django.test import TestCase
 from netbox_services.orm import manager
 
 from netbox_host.models import (
@@ -20,13 +21,11 @@ from netbox_host.models import (
     HostUser,
 )
 
-_django_test: Any = import_module("django.test")
 _django_urls: Any = import_module("django.urls")
-_TestCase: Any = _django_test.TestCase
 _reverse: Any = _django_urls.reverse
 
 
-class HostViewsTest(_TestCase):
+class HostViewsTest(TestCase):
     user: Any
     objects: dict[str, Any]
 

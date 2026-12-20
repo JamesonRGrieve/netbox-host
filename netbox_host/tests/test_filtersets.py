@@ -4,11 +4,13 @@ field filters and free-text search."""
 
 from typing import Any
 
+from dcim.models import Device
 from django.db.models import QuerySet
 from django.http import QueryDict
 from django.test import TestCase
 from netbox.models import NetBoxModel
 from netbox_services.orm import manager
+from virtualization.models import VirtualMachine
 
 from netbox_host.choices import FileFormatChoices, PackageManagerChoices
 from netbox_host.filtersets import FILTERSETS
@@ -18,6 +20,11 @@ from .utils import make_device, make_vm
 
 
 class FilterSetTest(TestCase):
+    vm: VirtualMachine
+    device: Device
+    file: HostFile
+    group: HostGroup
+
     @classmethod
     def setUpTestData(cls) -> None:
         cls.vm = make_vm("prod-samba")

@@ -4,11 +4,13 @@ uniqueness, and the cross-field rules enforced in clean()."""
 
 from typing import Any
 
+from dcim.models import Device
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.test import TestCase
 from netbox_services.orm import manager
+from virtualization.models import VirtualMachine
 
 from netbox_host.choices import FileFormatChoices, PackageManagerChoices
 from netbox_host.models import (
@@ -27,6 +29,10 @@ from .utils import make_device, make_vm
 
 
 class HostScopeTest(TestCase):
+    vm: VirtualMachine
+    other_vm: VirtualMachine
+    device: Device
+
     @classmethod
     def setUpTestData(cls) -> None:
         cls.vm = make_vm("prod-samba")
@@ -73,6 +79,9 @@ class HostScopeTest(TestCase):
 
 
 class HostUserTest(TestCase):
+    vm: VirtualMachine
+    other_vm: VirtualMachine
+
     @classmethod
     def setUpTestData(cls) -> None:
         cls.vm = make_vm("prod-samba")
@@ -116,6 +125,8 @@ class HostUserTest(TestCase):
 
 
 class HostFileTest(TestCase):
+    vm: VirtualMachine
+
     @classmethod
     def setUpTestData(cls) -> None:
         cls.vm = make_vm("prod-wp-omg")
@@ -168,6 +179,8 @@ class HostFileTest(TestCase):
 
 
 class HostSystemdUnitTest(TestCase):
+    vm: VirtualMachine
+
     @classmethod
     def setUpTestData(cls) -> None:
         cls.vm = make_vm("prod-wp-omg")
