@@ -60,4 +60,4 @@ def _build(spec: ModelSpec) -> type[NetBoxModelFilterSet]:
 
 for _spec in SPECS:
     FILTERSETS[_spec.model] = _build(_spec)
-    globals()[FILTERSETS[_spec.model].__name__] = FILTERSETS[_spec.model]
+    globals()[f"{_spec.model.__name__}FilterSet"] = FILTERSETS[_spec.model]
