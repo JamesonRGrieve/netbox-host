@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Initial netbox-host schema (generated against NetBox 4.6.1, reviewed by hand).
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import django.core.validators
 import django.db.models.deletion
 import netbox.models.deletion
@@ -8,18 +12,21 @@ import taggit.managers
 import utilities.json
 from django.db import migrations, models
 
+if TYPE_CHECKING:
+    from django.db.migrations.operations.base import Operation
+
 
 class Migration(migrations.Migration):
 
-    initial = True
+    initial: bool = True
 
-    dependencies = [
+    dependencies: list[tuple[str, str]] = [
         ('dcim', '0234_cablepath_nodes_index'),
         ('extras', '0138_customfieldchoiceset_choice_colors'),
         ('virtualization', '0056_virtualmachine_render_config_permission'),
     ]
 
-    operations = [
+    operations: list[Operation] = [
         migrations.CreateModel(
             name='HostFile',
             fields=[
