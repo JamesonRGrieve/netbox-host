@@ -68,6 +68,14 @@ COVERAGE_SPEC="coverage>=7.10,<8"
 PARALLEL="${NBGATE_PARALLEL:-4}"
 # NetBox 4.7 counts any --parallel flag as parallel, --parallel 1 included (nbgate62), so a serial run omits it.
 PARALLEL_ARGS=(--parallel "$PARALLEL"); [ "$PARALLEL" = 1 ] && PARALLEL_ARGS=()
+# inner15: each NetBox series keeps its own ratchet baseline. NetBox 4.7's test case classes add about ten tests per
+# model (nbgate64), so test_count differs by version while every other metric is the same. Production's series (4.6)
+# reads .ratchet-baseline.json; another series reads .ratchet-baseline-netbox-<major.minor>.json beside it. A missing
+# file seeds, as a first baseline does: check passes and final prints the block to commit.
+NB_SERIES=$(sed -n 's/^version: *"\{0,1\}\([0-9]*\.[0-9]*\).*/\1/p' "$RIG/netbox/netbox/release.yaml")
+[ -n "$NB_SERIES" ] || { echo "NO_NETBOX_VERSION in $RIG/netbox/netbox/release.yaml"; exit 2; }
+BASELINE_NAME=.ratchet-baseline.json; [ "$NB_SERIES" = 4.6 ] || BASELINE_NAME=".ratchet-baseline-netbox-$NB_SERIES.json"
+echo "=== NetBox $NB_SERIES: ratchet baseline $BASELINE_NAME"
 TBLIB_SPEC="tblib>=3,<4"
 export PATH=/home/jameson/.local/bin:$PATH
 export PYTHONDONTWRITEBYTECODE=1
@@ -129,7 +137,7 @@ fast_tier() {
     timeout 120 python3 -I tools/ratchet.py scan . "$m" "$md/scan.json" || exit 5
   ) || { s=$?; echo "FAST_FAIL $m measures rc=$s"; return 1; }
   echo "=== $m: fast: ratchet check fast"
-  timeout 120 python3 -I "$w/tools/ratchet.py" check fast "$md" "$w/.ratchet-baseline.json" "$md/verdicts.jsonl"; s=$?
+  timeout 120 python3 -I "$w/tools/ratchet.py" check fast "$md" "$w/$BASELINE_NAME" "$md/verdicts.jsonl"; s=$?
   [ $s -eq 0 ] || { echo "FAST_FAIL $m ratchet rc=$s"; return 1; }
 }
 
@@ -283,10 +291,10 @@ EOF
           >"$LOGS/$m.coverage.log" 2>&1; echo "$?" >"$md/coverage.rc"
         echo "   coverage rc=$(cat "$md/coverage.rc")"; unset COVERAGE_FILE
         echo "=== $m: ratchet check slow"
-        timeout 120 python3 -I "$w/tools/ratchet.py" check slow "$md" "$w/.ratchet-baseline.json" "$md/verdicts.jsonl"; s=$?
+        timeout 120 python3 -I "$w/tools/ratchet.py" check slow "$md" "$w/$BASELINE_NAME" "$md/verdicts.jsonl"; s=$?
         [ $s -eq 0 ] || rc=1
         echo "=== $m: ratchet final"
-        timeout 120 python3 -I "$w/tools/ratchet.py" final "$md/verdicts.jsonl" "$w/.ratchet-baseline.json"; s=$?
+        timeout 120 python3 -I "$w/tools/ratchet.py" final "$md/verdicts.jsonl" "$w/$BASELINE_NAME"; s=$?
         echo "$m ratchet final rc=$s"; [ $s -eq 0 ] || rc=1
       else
         echo "=== $m: test"; timeout 3600 "$PY" manage.py test "$m" --noinput --keepdb "${PARALLEL_ARGS[@]}" >"$LOGS/$m.test.log" 2>&1; s=$?
