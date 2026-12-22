@@ -1,0 +1,11 @@
+{
+  "hostdirectory:api_list_objects": 13,
+  "hostfile:api_list_objects": 13,
+  "hostfileentry:api_list_objects": 14,
+  "hostgroup:api_list_objects": 13,
+  "hostpackage:api_list_objects": 13,
+  "hostsourcecheckout:api_list_objects": 13,
+  "hostsymlink:api_list_objects": 13,
+  "hostsystemdunit:api_list_objects": 13,
+  "hostuser:api_list_objects": 14
+}
