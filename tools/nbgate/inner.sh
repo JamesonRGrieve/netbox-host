@@ -24,7 +24,7 @@
 # is not the plugin's). A plugin whose fast tier fails no longer stops the run: its slow tier runs its tests only and
 # the run ends RED, so one bad plugin doesn't cost every other plugin's seed.
 # Usage: nbgate_inner3.sh <cores> <run> <mode>:<module>=<source> ...   (PLUGINS order = argument order)
-#   mode dep      = loaded only;  test = test --parallel 4 (both modes: makemigrations --check first)
+#   mode dep      = loaded only;  test = test --parallel $PARALLEL (both modes: makemigrations --check first)
 #   ratchet       = the full ratchet (Code Quality and Testing → Gates and ratchets):
 #                   FAST tier, before any database starts: tools/test_ratchet.py, ruff format --check (zero diff),
 #                   then ruff check, basedpyright --strict, --verifytypes, vulture and the source scan, judged by
@@ -63,6 +63,9 @@ VULTURE_VERSION=2.16
 VULTURE_MIN_CONFIDENCE=80
 PYTEST_VERSION=9.2.0
 COVERAGE_SPEC="coverage>=7.10,<8"
+# inner14: NetBox 4.7 checks each API list test against <app>/tests/query_counts.json, which is recorded by a serial run
+# with UPDATE_QUERY_COUNTS=1 (NetBox refuses to record under --parallel). NBGATE_PARALLEL=1 gives that run.
+PARALLEL="${NBGATE_PARALLEL:-4}"
 TBLIB_SPEC="tblib>=3,<4"
 export PATH=/home/jameson/.local/bin:$PATH
 export PYTHONDONTWRITEBYTECODE=1
@@ -253,11 +256,26 @@ EOF
       if [ "${modes[$i]}" = ratchet ]; then
         echo "=== $m: test under coverage"
         export COVERAGE_FILE="$md/.coverage"
-        timeout 3600 "$PY" -m coverage run --rcfile="$w/pyproject.toml" manage.py test "$m" --noinput --keepdb --parallel 4 \
+        timeout 3600 "$PY" -m coverage run --rcfile="$w/pyproject.toml" manage.py test "$m" --noinput --keepdb --parallel "$PARALLEL" \
           >"$LOGS/$m.test.log" 2>&1; s=$?
         cp "$LOGS/$m.test.log" "$md/tests.out"; echo "$s" >"$md/tests.rc"
         grep -E "^Ran |^OK|^FAILED|^ERROR:|^FAIL:" "$LOGS/$m.test.log" | tail -20; echo "$m test rc=$s"; [ $s -eq 0 ] || rc=1
         [ $s -eq 0 ] || serial_rerun "$m"
+        # inner14 (batch 2, NetBox 4.6 and 4.7): coverage is the union of both NetBox versions. The 4.7 run keeps
+        # each plugin's raw data (NBGATE_COVERAGE_KEEP); the 4.6 run adds it before combining (NBGATE_COVERAGE_ADD),
+        # so a version branch counts once either NetBox runs it. Both read the plugin from the same path.
+        if [ -n "${NBGATE_COVERAGE_KEEP:-}" ]; then
+          mkdir -p "$NBGATE_COVERAGE_KEEP/$m" && cp "$md"/.coverage.* "$NBGATE_COVERAGE_KEEP/$m/" \
+            && echo "   coverage kept: $(ls "$NBGATE_COVERAGE_KEEP/$m" | wc -l) files in $NBGATE_COVERAGE_KEEP/$m"
+        fi
+        if [ -n "${NBGATE_COVERAGE_ADD:-}" ]; then
+          local f n=0
+          for f in "$NBGATE_COVERAGE_ADD/$m"/.coverage.*; do
+            [ -f "$f" ] || continue; cp "$f" "$md/.coverage.added.$(basename "$f" | cut -d. -f3-)"; n=$((n + 1))
+          done
+          echo "   coverage added from $NBGATE_COVERAGE_ADD/$m: $n files"
+          [ $n -gt 0 ] || { echo "COVERAGE_ADD_MISSING $m"; rc=1; }
+        fi
         { timeout 300 "$PY" -m coverage combine --rcfile="$w/pyproject.toml" -q \
           && timeout 300 "$PY" -m coverage json --rcfile="$w/pyproject.toml" -o "$md/coverage.out"; } \
           >"$LOGS/$m.coverage.log" 2>&1; echo "$?" >"$md/coverage.rc"
@@ -269,7 +287,7 @@ EOF
         timeout 120 python3 -I "$w/tools/ratchet.py" final "$md/verdicts.jsonl" "$w/.ratchet-baseline.json"; s=$?
         echo "$m ratchet final rc=$s"; [ $s -eq 0 ] || rc=1
       else
-        echo "=== $m: test"; timeout 3600 "$PY" manage.py test "$m" --noinput --keepdb --parallel 4 >"$LOGS/$m.test.log" 2>&1; s=$?
+        echo "=== $m: test"; timeout 3600 "$PY" manage.py test "$m" --noinput --keepdb --parallel "$PARALLEL" >"$LOGS/$m.test.log" 2>&1; s=$?
         grep -E "^Ran |^OK|^FAILED|^ERROR:|^FAIL:" "$LOGS/$m.test.log" | tail -20; echo "$m test rc=$s"; [ $s -eq 0 ] || rc=1
         [ $s -eq 0 ] || serial_rerun "$m"
       fi

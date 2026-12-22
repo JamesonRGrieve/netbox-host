@@ -10,7 +10,7 @@ from taggit.managers import _TaggableManager, TaggableManager
 from utilities.querysets import RestrictedQuerySet, RestrictedManager, RestrictedRelatedManager, RestrictedManyToManyManager, _RestrictedManagerAccessor, _TreeManagerAccessor
 _T = TypeVar('_T')
 
-__all__ = ('BaseFilterSetTests', 'ChangeLoggedFilterSetTests')
+__all__ = ('BaseFilterSetTests', 'ChangeLoggedFilterSetTests', 'BaseFilterSetTestMixin', 'ChangeLoggedFilterSetTestMixin')
 EXEMPT_MODEL_FIELDS: tuple[str, ...]
 class BaseFilterSetTests:
     queryset: ClassVar[Any]
@@ -24,3 +24,6 @@ class BaseFilterSetTests:
 class ChangeLoggedFilterSetTests(BaseFilterSetTests):
     def test_created(self) -> None: ...
     def test_last_updated(self) -> None: ...
+# NetBox 4.7 names (the 4.6 ones are gone there); plugins import whichever the running NetBox has.
+BaseFilterSetTestMixin = BaseFilterSetTests
+ChangeLoggedFilterSetTestMixin = ChangeLoggedFilterSetTests
