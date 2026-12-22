@@ -1,6 +1,6 @@
 # netbox-host
 
-A NetBox 4.6 plugin that holds a host's OS configuration as typed NetBox objects: groups, users,
+A NetBox 4.6 and 4.7 plugin that holds a host's OS configuration as typed NetBox objects: groups, users,
 directories, symlinks, managed files, systemd units and packages. Every object belongs to exactly
 one device or virtual machine.
 

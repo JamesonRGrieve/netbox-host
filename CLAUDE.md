@@ -6,7 +6,7 @@ Cross-repo standards live in the Zephyrex SOP collective (read over the `nextclo
 
 ## What this is
 
-The NetBox 4.6 plugin for host and container OS configuration: groups, users, directories,
+The NetBox 4.6 and 4.7 plugin for host and container OS configuration: groups, users, directories,
 symlinks, managed files (with ordered entries), systemd units, packages and source checkouts (code fetched from a
 public git repository at a ref, e.g. an in-house OPNsense plugin; typed home of the device custom field
 `opnsense_source_plugins`, whose listen endpoint is a native `ipam.Service` on the same host). Every row is scoped
