@@ -2,6 +2,12 @@
 {% extends 'generic/object.html' %}
 {% load helpers %}
 
+{# The page heading is the record's name, which can hold a repository URL with no break point; let it wrap on a phone. #}
+{% block head %}
+  {{ block.super }}
+  <style>.page-title { overflow-wrap: anywhere; }</style>
+{% endblock head %}
+
 {% block content %}
   <div class="row mb-3">
     <div class="col col-md-8">
