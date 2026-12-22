@@ -66,6 +66,8 @@ COVERAGE_SPEC="coverage>=7.10,<8"
 # inner14: NetBox 4.7 checks each API list test against <app>/tests/query_counts.json, which is recorded by a serial run
 # with UPDATE_QUERY_COUNTS=1 (NetBox refuses to record under --parallel). NBGATE_PARALLEL=1 gives that run.
 PARALLEL="${NBGATE_PARALLEL:-4}"
+# NetBox 4.7 counts any --parallel flag as parallel, --parallel 1 included (nbgate62), so a serial run omits it.
+PARALLEL_ARGS=(--parallel "$PARALLEL"); [ "$PARALLEL" = 1 ] && PARALLEL_ARGS=()
 TBLIB_SPEC="tblib>=3,<4"
 export PATH=/home/jameson/.local/bin:$PATH
 export PYTHONDONTWRITEBYTECODE=1
@@ -256,7 +258,7 @@ EOF
       if [ "${modes[$i]}" = ratchet ]; then
         echo "=== $m: test under coverage"
         export COVERAGE_FILE="$md/.coverage"
-        timeout 3600 "$PY" -m coverage run --rcfile="$w/pyproject.toml" manage.py test "$m" --noinput --keepdb --parallel "$PARALLEL" \
+        timeout 3600 "$PY" -m coverage run --rcfile="$w/pyproject.toml" manage.py test "$m" --noinput --keepdb "${PARALLEL_ARGS[@]}" \
           >"$LOGS/$m.test.log" 2>&1; s=$?
         cp "$LOGS/$m.test.log" "$md/tests.out"; echo "$s" >"$md/tests.rc"
         grep -E "^Ran |^OK|^FAILED|^ERROR:|^FAIL:" "$LOGS/$m.test.log" | tail -20; echo "$m test rc=$s"; [ $s -eq 0 ] || rc=1
@@ -287,7 +289,7 @@ EOF
         timeout 120 python3 -I "$w/tools/ratchet.py" final "$md/verdicts.jsonl" "$w/.ratchet-baseline.json"; s=$?
         echo "$m ratchet final rc=$s"; [ $s -eq 0 ] || rc=1
       else
-        echo "=== $m: test"; timeout 3600 "$PY" manage.py test "$m" --noinput --keepdb --parallel "$PARALLEL" >"$LOGS/$m.test.log" 2>&1; s=$?
+        echo "=== $m: test"; timeout 3600 "$PY" manage.py test "$m" --noinput --keepdb "${PARALLEL_ARGS[@]}" >"$LOGS/$m.test.log" 2>&1; s=$?
         grep -E "^Ran |^OK|^FAILED|^ERROR:|^FAIL:" "$LOGS/$m.test.log" | tail -20; echo "$m test rc=$s"; [ $s -eq 0 ] || rc=1
         [ $s -eq 0 ] || serial_rerun "$m"
       fi

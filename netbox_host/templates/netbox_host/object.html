@@ -2,10 +2,11 @@
 {% extends 'generic/object.html' %}
 {% load helpers %}
 
-{# The page heading is the record's name, which can hold a repository URL with no break point; let it wrap on a phone. #}
+{# The page heading and the values (a repository URL, a path) can have no break point; let them wrap on a phone.
+   Labels keep their words whole. #}
 {% block head %}
   {{ block.super }}
-  <style>.page-title { overflow-wrap: anywhere; }</style>
+  <style>.page-title, .attr-table td { overflow-wrap: anywhere; }</style>
 {% endblock head %}
 
 {% block content %}
@@ -13,7 +14,7 @@
     <div class="col col-md-8">
       <div class="card">
         <h2 class="card-header">{{ object|meta:"verbose_name"|bettertitle }}</h2>
-        <table class="table table-hover attr-table text-break">
+        <table class="table table-hover attr-table">
           {% for label, value in rows %}
             <tr>
               <th scope="row">{{ label|bettertitle }}</th>
