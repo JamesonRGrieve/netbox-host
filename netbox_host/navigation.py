@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from netbox.plugins import PluginMenu, PluginMenuButton, PluginMenuItem
 
+from .menuperms import guarded
 from .spec import SPECS
 
 menu: PluginMenu = PluginMenu(
@@ -24,3 +25,4 @@ menu: PluginMenu = PluginMenu(
         ),
     ),
 )
+menu = guarded(menu)
