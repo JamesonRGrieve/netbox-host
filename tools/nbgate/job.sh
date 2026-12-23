@@ -4,6 +4,10 @@
 # Usage: bash tools/nbgate/job.sh <lane> <memory_max> <pg_port> <redis_port> <run> <manifest>
 #   Start it detached:  setsid -f bash -c "bash .../job.sh 1 8G 39420 39421 nbgateN .../x.manifest; echo rc=\$?" \
 #                         > /var/tmp/nbgateN.log 2>&1 < /dev/null
+# The whole run shares one cap: <run>.slice gets MemoryMax=<memory_max> and no swap, and inner.sh runs in it. A
+# wrapper that starts job.sh in a scope of its own uses --slice=<run>.slice too, never its own MemoryMax: two
+# scopes each capped at the grant add up to twice it (nbgate77, 2026-12-23; Build Runner Budget, "One grant,
+# one cap").
 # The manifest lists one plugin per line, in PLUGINS order: <mode> <module> <source>, where mode is dep (loaded
 # only), test (makemigrations --check + tests) or ratchet (the full ratchet), and source is <repo>@<sha7> (a repo
 # under $SRC; the job refuses to start unless its HEAD is that SHA and its tree is clean) or pypi:<spec>.
@@ -42,5 +46,6 @@ trap 'rm -rf "$SHMRIG"' EXIT
 cp -a "$RIG/venv" "$RIG/netbox" "$SHMRIG/"
 echo "rig copied to $SHMRIG: $(du -sh "$SHMRIG" | cut -f1); logs in $NBGATE_LOGS"
 export NBGATE_RIG="$SHMRIG"
-systemd-run --user --scope --quiet -p MemoryMax="$MEM" -p MemorySwapMax=0 \
+systemctl --user set-property "$RUN.slice" MemoryMax="$MEM" MemorySwapMax=0
+systemd-run --user --scope --quiet --slice="$RUN.slice" \
   taskset -a -c "$C" nice -n 19 ionice -c3 bash "$HERE/inner.sh" "$C" "$RUN" "${args[@]}"
