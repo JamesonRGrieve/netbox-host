@@ -39,7 +39,7 @@ while read -r mode module source; do
 done < "$MANIFEST"
 [ "${#args[@]}" -gt 0 ] || { echo "manifest: no plugins"; exit 2; }
 
-C=$(/var/cache/runner/bin/lane-cores "$LANE")
+C=$(/home/jameson/Source/builder-tooling/bin/lane-cores "$LANE")
 SHMRIG="/dev/shm/$RUN-rig"
 rm -rf "$SHMRIG"; mkdir -p "$SHMRIG"
 trap 'rm -rf "$SHMRIG"' EXIT
