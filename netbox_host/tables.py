@@ -32,6 +32,8 @@ def _build(spec: ModelSpec) -> type[NetBoxTable]:
         "tags": columns.TagColumn(url_name=f"plugins:netbox_host:{name}_list"),
     }
     host = ("device", "virtual_machine") if spec.host_scoped else ()
+    # A first field that links a parent can't open the row, so the ID column leads (screen walk W9).
+    row_link = ("id",) if spec.model._meta.get_field(spec.fields[0]).is_relation else ()
     if spec.host_scoped:
         attrs["device"] = tables.Column(linkify=True)
         attrs["virtual_machine"] = tables.Column(linkify=True)
@@ -45,7 +47,7 @@ def _build(spec: ModelSpec) -> type[NetBoxTable]:
         {
             "model": spec.model,
             "fields": ("pk", "id", *host, *spec.fields, "tags", "created", "last_updated"),
-            "default_columns": (*host, *spec.fields[:5]),
+            "default_columns": (*row_link, *host, *spec.fields[:5]),
         },
     )
     return type(f"{spec.model.__name__}Table", (NetBoxTable,), attrs)
