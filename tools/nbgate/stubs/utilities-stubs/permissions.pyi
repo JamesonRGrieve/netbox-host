@@ -1,0 +1,3 @@
+from django.db.models import Model
+
+def get_permission_for_model(model: type[Model] | Model, action: str) -> str: ...
